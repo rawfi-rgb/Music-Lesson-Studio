@@ -853,6 +853,9 @@
   .slibBox{height:min(640px, 86vh);}
   .slibSearch{width:100%; font-size:15px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--panel-alt); color:var(--text); box-sizing:border-box;}
   .slibEditBtn{font-size:12px; padding:4px 10px;}
+  .slibSyncBtn{font-size:12px; padding:4px 10px;}
+  .slibSync{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:12px; background:var(--panel-alt); border:1px solid var(--border);}
+  .slibSyncAuto{font-size:12.5px; font-weight:700;}
   .slibList{flex:1;}
   .slibItem{display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:10px; cursor:pointer; -webkit-user-select:none; user-select:none;}
   .slibItem:hover{background:var(--panel-alt);} .slibItem:active{transform:scale(.99);} .slibItem.busy{opacity:.5;}
@@ -871,7 +874,7 @@
   .ctOv button{-webkit-tap-highlight-color:transparent; touch-action:manipulation;}
   @media (hover:none){ .slibItem:hover{background:transparent;} .slibItem:active{background:var(--panel-alt);} }
   @media (pointer:coarse){
-    .ctOv .ctRow button, .ctOv .slibActions button, .ctOv .ctFill button, .ctOv .slibEditBtn{min-height:44px; padding-left:14px; padding-right:14px; font-size:14px;}
+    .ctOv .ctRow button, .ctOv .slibActions button, .ctOv .ctFill button, .ctOv .slibEditBtn, .ctOv .slibSyncBtn{min-height:44px; padding-left:14px; padding-right:14px; font-size:14px;}
     .ctOv .icon.ctX, .ctOv .icon.slibX, .ctOv .slibRen, .ctOv .slibDel, .ctOv .ctUnfile{min-width:44px; min-height:44px;}
     .ctOv .slibItem{padding:8px; min-height:64px;}
     .ctOv .ctSel{min-height:44px;}
@@ -7311,7 +7314,7 @@ async function songIndexGet(){
   if(!songIndexCache) songIndexCache = (await idbGet("songIndex")) || [];
   return songIndexCache;
 }
-async function songIndexSet(idx){ songIndexCache = idx; await idbPut("songIndex", idx); }
+async function songIndexSet(idx){ songIndexCache = idx; await idbPut("songIndex", idx); scheduleLibFolderWrite(); }
 function songTitleOk(title){
   const t = String(title || "").trim();
   return normTitle(t).length >= 2 && !SONGLIB_SKIP_RE.test(t) && !GENERIC_NAME_RE.test(t) && !SETLIST_NAME_RE.test(t);
@@ -7327,6 +7330,7 @@ async function putSongNow(title, pages, file, at){
   const old = idx.find(e=> e.n === n);
   const thumb = await shrinkForThumbnail(pages[0] && pages[0].image);
   await idbPut("song:" + n, {title, at, file, pages});
+  await clearSongTombstone(n);
   const row = {n, title, at, file, pages:pages.length, thumb};
   if(old) Object.assign(old, row); else idx.push(row);
   await songIndexSet(idx);
@@ -7421,10 +7425,14 @@ async function addFilesToSongLib(fileList){
   const all = Array.from(fileList || []);
   if(!all.length) return;
   showToast("보관함에 담을 악보를 확인하는 중…", {sticky:true});
-  let projFiles = 0, skipped = 0;
+  let projFiles = 0, skipped = 0, merged = 0, removed = 0;
   const scores = [];
   for(const f of all){
-    if(/\.json$/i.test(f.name || "") || f.type === "application/json") projFiles++;   // 프로젝트(여러 곡 · 메모 · 설정 묶음)는 담지 않는다
+    if(/\.json$/i.test(f.name || "") || f.type === "application/json"){
+      let data = null; try{ data = JSON.parse((await readBlobText(f)).replace(/^\uFEFF/, "")); }catch(err){}
+      if(isSongLibData(data)){ const r = await mergeSongLib(data); merged += r.added + r.updated; removed += r.removed; }   // 다른 기기의 보관함 파일은 합친다
+      else projFiles++;                                                // 프로젝트(여러 곡 · 메모 · 설정 묶음)는 담지 않는다
+    }
     else scores.push(f);
   }
   const items = [];
@@ -7454,6 +7462,8 @@ async function addFilesToSongLib(fileList){
   }
   const parts = [];
   if(saved) parts.push(`악보 ${saved}곡 저장`);
+  if(merged) parts.push(`다른 기기 보관함에서 ${merged}곡 합침`);
+  if(removed) parts.push(`다른 기기에서 지운 ${removed}곡 정리`);
   if(projFiles) parts.push(`프로젝트 파일 ${projFiles}개 건너뜀`);
   if(skipped) parts.push(`악보가 아닌 파일 ${skipped}개 건너뜀`);
   showToast(parts.length ? "" + parts.join(" · ") : "보관함에 담은 악보가 없어요", {ms:4500});
@@ -7513,7 +7523,7 @@ function openSongLib(){
   const ov = document.createElement("div");
   ov.id = "songLibOv"; ov.className = "libraryOverlay ctOv"; ov.style.cssText = "justify-content:center; align-items:center; z-index:88;"; ctOvKeys(ov, ()=> close());
   ov.innerHTML = `<div class="ctBox slibBox">
-    <div class="ctHead"><b>${ssIcon("library")}악보 보관함 <span class="slibCount"></span></b><button type="button" class="slibEditBtn">편집</button><button type="button" class="icon slibX" title="닫기">✕</button></div>
+    <div class="ctHead"><b>${ssIcon("library")}악보 보관함 <span class="slibCount"></span></b><button type="button" class="slibSyncBtn" title="아이패드 · 맥 보관함 맞추기 (iCloud)">${ssIcon("cloud")}기기 맞추기</button><button type="button" class="slibEditBtn">편집</button><button type="button" class="icon slibX" title="닫기">✕</button></div>
     <input type="search" class="slibSearch" placeholder="곡 제목 검색" autocomplete="off">
     <div class="ctList slibList"></div>
     <div class="slibActions"><button type="button" class="slibAdd">＋ 악보 넣기</button><button type="button" class="slibPaste">${ssIcon("clipboard")}붙여넣기</button><span style="flex:1"></span><button type="button" class="slibText">${ssIcon("memo")}콘티 텍스트로</button></div>
@@ -7526,6 +7536,7 @@ function openSongLib(){
   const q = ov.querySelector(".slibSearch");
   q.addEventListener("input", ()=>{ songLibQuery = q.value; renderSongLibList(); });
   ov.querySelector(".slibAdd").addEventListener("click", pickFilesForSongLib);
+  ov.querySelector(".slibSyncBtn").addEventListener("click", openSongLibSync);
   ov.querySelector(".slibPaste").addEventListener("click", pasteIntoSongLib);
   ov.querySelector(".slibText").addEventListener("click", ()=>{ close(); openContiTextBox(); });
   // 보관함이 열려 있는 동안 ⌘V 로 붙여넣은 악보는 보관함으로
@@ -7539,6 +7550,7 @@ function openSongLib(){
   };
   document.addEventListener("paste", onPaste, true);
   renderSongLibList();
+  syncSongLibFromFolder();
 }
 async function renderSongLibList(){
   const ov = document.getElementById("songLibOv"); if(!ov) return;
@@ -7570,7 +7582,7 @@ async function renderSongLibList(){
     }
     el.querySelector(".slibDel").addEventListener("click", async ()=>{
       if(!safeConfirm(`'${e.title}'을(를) 보관함에서 지울까요?\n(열려 있는 악보와 프로젝트 파일은 그대로예요)`)) return;
-      await songLibSerial(async ()=>{ await songIndexSet((await songIndexGet()).filter(x=> x.n !== e.n)); await idbPut("song:" + e.n, null); });
+      await songLibSerial(async ()=>{ await addSongTombstone(e.n); await songIndexSet((await songIndexGet()).filter(x=> x.n !== e.n)); await idbPut("song:" + e.n, null); });
       renderSongLibList();
     });
     el.querySelector(".slibRen").addEventListener("click", ()=>{
@@ -7585,10 +7597,11 @@ async function renderSongLibList(){
         if(n2 !== e.n && (await songIndexGet()).some(x=> x.n === n2) && !safeConfirm(`'${t}'이(가) 이미 있어요. 이 악보로 바꿀까요?`)){ renderSongLibList(); return; }
         await songLibSerial(async ()=>{
           const rec = await idbGet("song:" + e.n); if(!rec) return;
-          rec.title = t;
-          await idbPut("song:" + n2, rec); if(n2 !== e.n) await idbPut("song:" + e.n, null);
+          rec.title = t; rec.at = Date.now();                       // 이름을 바꾼 것도 다른 기기에 '최근 저장'으로 전해진다
+          await idbPut("song:" + n2, rec); await clearSongTombstone(n2);
+          if(n2 !== e.n){ await idbPut("song:" + e.n, null); await addSongTombstone(e.n); }
           const idx2 = (await songIndexGet()).filter(x=> x.n !== e.n && x.n !== n2);
-          idx2.push(Object.assign({}, e, {n:n2, title:t}));
+          idx2.push(Object.assign({}, e, {n:n2, title:t, at:rec.at}));
           await songIndexSet(idx2);
         });
         renderSongLibList();
@@ -7597,6 +7610,151 @@ async function renderSongLibList(){
       inp.addEventListener("blur", commit);
     });
   });
+}
+
+/* ---------- 보관함 기기 간 맞추기 (iCloud 보관함 파일) ----------
+ * 보관함은 기기(브라우저)마다 따로 저장된다. 보관함 전체를 파일 하나(…보관함.json)로 iCloud Drive 에 두고
+ * 다른 기기에서 그 파일을 불러오면 합친다: 같은 곡은 최근에 저장한 쪽, 지운 곡은 지운 기록(songDeleted)이 더 최근이면 지운다.
+ * 맥 Chrome 에서 iCloud 폴더를 연결해 두면 그 폴더의 보관함 파일과 자동으로 주고받는다. */
+const SONGLIB_TYPE = "setstand-songlib";
+function songLibFileName(){ return ((document.querySelector(".appTitle") || {}).textContent || "RawfiNote").trim() + " 보관함.json"; }
+async function songTombstones(){ return (await idbGet("songDeleted")) || []; }
+async function addSongTombstone(n){
+  const t = (await songTombstones()).filter(x=> x.n !== n);
+  t.push({n, at:Date.now()});
+  await idbPut("songDeleted", t);
+}
+async function clearSongTombstone(n){
+  const t = await songTombstones();
+  if(t.some(x=> x.n === n)) await idbPut("songDeleted", t.filter(x=> x.n !== n));
+}
+async function buildSongLibExport(){
+  const songs = [];
+  for(const e of await songIndexGet()){
+    const rec = await idbGet("song:" + e.n);
+    if(rec) songs.push({title:rec.title, at:rec.at, file:rec.file || "", pages:rec.pages});
+  }
+  return {__type:SONGLIB_TYPE, version:1, exportedAt:Date.now(), songs, deleted:await songTombstones()};
+}
+function isSongLibData(d){ return !!d && d.__type === SONGLIB_TYPE && Array.isArray(d.songs); }
+// 받은 보관함을 이 기기 보관함에 합친다 → {added, updated, removed}
+function mergeSongLib(data){
+  return songLibSerial(async ()=>{
+    const res = {added:0, updated:0, removed:0};
+    let tombs = await songTombstones();
+    for(const d of (data.deleted || [])){
+      if(!d || !d.n) continue;
+      const local = (await songIndexGet()).find(e=> e.n === d.n);
+      if(local && local.at < d.at){
+        await songIndexSet((await songIndexGet()).filter(e=> e.n !== d.n)); await idbPut("song:" + d.n, null); res.removed++;
+      }
+      const t = tombs.find(x=> x.n === d.n);
+      if(!t) tombs.push({n:d.n, at:d.at}); else if(t.at < d.at) t.at = d.at;
+    }
+    for(const s of data.songs){
+      const title = String(s.title || "").trim(), n = normTitle(title);
+      if(n.length < 2 || !Array.isArray(s.pages) || !s.pages.length) continue;
+      const at = s.at || 0, t = tombs.find(x=> x.n === n);
+      if(t && t.at >= at) continue;                                     // 이 곡을 지운 게 더 최근
+      const old = (await songIndexGet()).find(e=> e.n === n);
+      if(old && old.at >= at) continue;                                 // 이 기기 쪽이 더 최근이거나 같다
+      await putSongNow(title, s.pages, s.file || "", at);
+      if(t) tombs = tombs.filter(x=> x.n !== n);
+      if(old) res.updated++; else res.added++;
+    }
+    await idbPut("songDeleted", tombs);
+    return res;
+  });
+}
+function mergeResultText(r){
+  const p = [];
+  if(r.added) p.push(`새 곡 ${r.added}`); if(r.updated) p.push(`바뀐 곡 ${r.updated}`); if(r.removed) p.push(`지운 곡 ${r.removed}`);
+  return p.length ? p.join(" · ") : "이미 똑같아요";
+}
+
+async function exportSongLib(){
+  showToast("보관함 파일을 만드는 중…", {sticky:true});
+  let text;
+  try{ text = JSON.stringify(await buildSongLibExport()); }
+  catch(err){ const t = document.getElementById("appToast"); if(t) t.hidden = true; showImportError("보관함 파일을 만들지 못했어요.", err, []); return; }
+  const t = document.getElementById("appToast"); if(t) t.hidden = true;
+  const ok = await deliverProjectFile(songLibFileName(), text);         // 아이패드: 공유 → 파일에 저장 · 맥: 저장 위치 고르기
+  if(ok){ await idbPut("songLibExportAt", Date.now()); showToast(`보관함 ${(await songIndexGet()).length}곡을 파일로 저장했어요`); renderSongLibSync(); }
+}
+function importSongLibPick(){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,application/json";
+  inp.addEventListener("change", async ()=>{
+    const f = inp.files && inp.files[0]; if(!f) return;
+    let data = null;
+    try{ data = JSON.parse((await readBlobText(f)).replace(/^﻿/, "")); }catch(err){}   // 아이패드: 다 읽은 뒤에 입력칸을 비운다
+    inp.value = "";
+    if(!isSongLibData(data)){ showToast("보관함 파일이 아니에요. '…보관함.json' 파일을 골라 주세요", {ms:4500}); return; }
+    const r = await mergeSongLib(data);
+    await idbPut("songLibImportAt", Date.now());
+    showToast("보관함을 합쳤어요 · " + mergeResultText(r), {ms:4500});
+    renderSongLibList(); renderSongLibSync();
+  });
+  inp.click();
+}
+
+// 맥 Chrome: 연결한 iCloud 폴더의 보관함 파일과 자동으로 주고받는다
+let libFolderTimer = null, libFolderBusy = false;
+function scheduleLibFolderWrite(){
+  if(!folderHandle) return;
+  clearTimeout(libFolderTimer);
+  libFolderTimer = setTimeout(writeLibFolderNow, 4000);
+}
+async function writeLibFolderNow(){
+  if(!folderHandle || libFolderBusy) return;
+  libFolderBusy = true;
+  try{
+    if((await folderHandle.queryPermission({mode:"readwrite"})) !== "granted") return;
+    const text = JSON.stringify(await buildSongLibExport());
+    const fh = await folderHandle.getFileHandle(songLibFileName(), {create:true});
+    const w = await fh.createWritable(); await w.write(text); await w.close();
+    await idbPut("songLibFileAt", (await fh.getFile()).lastModified);
+  }catch(err){ console.warn("songlib folder write", err); }
+  finally{ libFolderBusy = false; }
+}
+async function syncSongLibFromFolder(){
+  if(!folderHandle || libFolderBusy) return null;
+  try{
+    if((await folderHandle.queryPermission({mode:"readwrite"})) !== "granted") return null;
+    let fh;
+    try{ fh = await folderHandle.getFileHandle(songLibFileName()); }
+    catch(e){ if((await songIndexGet()).length) scheduleLibFolderWrite(); return null; }   // 아직 파일이 없으면 이 기기 보관함으로 만든다
+    const f = await fh.getFile();
+    if(f.lastModified <= ((await idbGet("songLibFileAt")) || 0)) return null;
+    const data = JSON.parse(await f.text());
+    if(!isSongLibData(data)) return null;
+    const r = await mergeSongLib(data);
+    await idbPut("songLibFileAt", f.lastModified);
+    if(r.added || r.updated || r.removed){ showToast("iCloud 보관함과 맞췄어요 · " + mergeResultText(r)); renderSongLibList(); }
+    return r;
+  }catch(err){ console.warn("songlib folder read", err); return null; }
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") syncSongLibFromFolder(); });
+
+function openSongLibSync(){
+  const lib = document.getElementById("songLibOv"); if(!lib) return;
+  if(lib.querySelector(".slibSync")){ lib.querySelector(".slibSync").remove(); return; }
+  const box = document.createElement("div"); box.className = "slibSync";
+  lib.querySelector(".slibSearch").before(box);
+  renderSongLibSync();
+}
+async function renderSongLibSync(){
+  const box = document.querySelector("#songLibOv .slibSync"); if(!box) return;
+  const when = (t)=> t ? new Date(t).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
+  const ex = await idbGet("songLibExportAt"), im = await idbGet("songLibImportAt"), fa = await idbGet("songLibFileAt");
+  const auto = folderHandle
+    ? `<div class="slibSyncAuto">${ssIcon("folder")}'${escapeHtml(folderHandle.name)}' 폴더와 자동으로 맞추는 중${fa ? " · " + when(fa) : ""}</div>` : "";
+  box.innerHTML = `<div class="ctHint">보관함은 기기마다 따로 저장돼요. <b>iCloud에 저장</b>으로 '${escapeHtml(songLibFileName())}' 파일을 iCloud Drive에 두고, 다른 기기에서 <b>불러와 합치기</b>로 그 파일을 고르면 곡이 합쳐져요. 같은 곡은 최근에 저장한 쪽이 남아요.</div>
+    ${auto}
+    <div class="ctRow" style="justify-content:flex-start"><button type="button" class="slibExport">${ssIcon("cloud")}iCloud에 저장</button><button type="button" class="slibImport">${ssIcon("folder")}불러와 합치기</button></div>
+    ${ex || im ? `<div class="stInfo">${ex ? "마지막 저장 " + when(ex) : ""}${ex && im ? " · " : ""}${im ? "마지막 합치기 " + when(im) : ""}</div>` : ""}`;
+  box.querySelector(".slibExport").addEventListener("click", exportSongLib);
+  box.querySelector(".slibImport").addEventListener("click", importSongLibPick);
 }
 
 // 콘티 한 줄 → 곡 제목. 번호·기호·키(G, A→B)·BPM 표기는 떼어 낸다.
@@ -11010,7 +11168,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.11.28-1";
+const APP_BUILD = "2026.11.28-2";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외
@@ -11088,6 +11246,7 @@ async function init(){
   document.getElementById("saveStatus").textContent = "준비 완료";
 
   await initLocalFolder();
+  setTimeout(syncSongLibFromFolder, 1500);
   await initCloud();
   const hashMatch = location.hash.match(/project=([^&]+)/);
   if(hashMatch && cloudReady){

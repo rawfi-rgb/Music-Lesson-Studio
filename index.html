@@ -857,6 +857,9 @@
   .slibSync{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:12px; background:var(--panel-alt); border:1px solid var(--border);}
   .slibSyncAuto{font-size:12.5px; font-weight:700;}
   .slibDrive{display:flex; flex-direction:column; gap:6px;}
+  .slibAcct{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12.5px; padding:7px 10px; border-radius:10px; background:var(--panel-alt); border:1px solid var(--border); cursor:pointer;}
+  .slibAcct b{font-weight:700;} .slibAcct span{color:var(--text-dim);}
+  .slibAcct.off span{color:var(--rec, #E5484D);}
   .slibFileSync summary{cursor:pointer; font-size:12.5px; color:var(--text-dim); padding:2px 0;}
   .slibFileSync[open]{display:flex; flex-direction:column; gap:8px;}
   .slibSyncBtn.on{color:var(--accent, inherit);}
@@ -7555,6 +7558,7 @@ function openSongLib(){
   };
   document.addEventListener("paste", onPaste, true);
   renderSongLibList();
+  renderSongLibSync();
   syncSongLibFromFolder();
   if(gdOn() && gdTokenOk()) driveSync();
   if(gdOn() && gdState().err) openSongLibSync();
@@ -7892,7 +7896,7 @@ async function driveConnect(){
     let email = "";
     try{ email = (await (await gdFetch("https://www.googleapis.com/oauth2/v3/userinfo")).json()).email || ""; }catch(e){}
     gdSave({on:true, email, dirty:true});
-    showToast("Google Drive에 연결했어요. 보관함을 맞추는 중…");
+    showToast(`${email || "구글"} 계정으로 Google Drive에 연결했어요. 보관함을 맞추는 중…`, {ms:4500});
     await driveSync({loud:true});
   }catch(err){ if(err.message !== "closed") showToast("Google Drive에 연결하지 못했어요 · " + err.message, {ms:5000}); }
   renderSongLibSync();
@@ -7916,8 +7920,19 @@ function openSongLibSync(){
 async function renderSongLibSync(){
   const btn = document.querySelector("#songLibOv .slibSyncBtn");
   if(btn) btn.classList.toggle("on", gdOn());
-  const box = document.querySelector("#songLibOv .slibSync"); if(!box) return;
   const when = (t)=> t ? new Date(t).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
+  // 보관함 맨 위에 어느 구글 계정과 맞추는지 늘 보여 준다
+  const head = document.querySelector("#songLibOv .ctHead");
+  if(head){
+    let acct = document.querySelector("#songLibOv .slibAcct");
+    if(gdOn()){
+      if(!acct){ acct = document.createElement("div"); acct.className = "slibAcct"; head.after(acct); acct.addEventListener("click", ()=>{ if(!document.querySelector("#songLibOv .slibSync")) openSongLibSync(); }); }
+      const g0 = gdState(), live = gdTokenOk();
+      acct.classList.toggle("off", !live || !!g0.err);
+      acct.innerHTML = `${ssIcon("cloud")}<b>${escapeHtml(g0.email || "계정 확인 안 됨")}</b><span>${gdBusy ? "맞추는 중…" : !live ? "로그인 끊김 · 보관함을 다시 열면 이어서 맞춰요" : g0.err ? "맞추지 못했어요" : g0.last ? "Drive와 맞춤 " + when(g0.last) : "연결됨"}</span>`;
+    }else if(acct) acct.remove();
+  }
+  const box = document.querySelector("#songLibOv .slibSync"); if(!box) return;
   const ex = await idbGet("songLibExportAt"), im = await idbGet("songLibImportAt"), fa = await idbGet("songLibFileAt");
   const g = gdState();
   let drive;
@@ -11356,7 +11371,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.11.28-3";
+const APP_BUILD = "2026.11.28-4";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

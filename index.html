@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>RawfiNote</title>
-<link rel="icon" type="image/png" sizes="32x32" href="icon-v4-32.png">
-<link rel="apple-touch-icon" href="icon-v4-180.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-v4-180.png">
-<link rel="apple-touch-icon" sizes="167x167" href="icon-v4-167.png">
-<link rel="apple-touch-icon" sizes="152x152" href="icon-v4-152.png">
-<link rel="manifest" href="manifest-v3.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-v5-32.png">
+<link rel="apple-touch-icon" href="icon-v5-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-v5-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icon-v5-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icon-v5-152.png">
+<link rel="manifest" href="manifest-v4.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RawfiNote">
@@ -11371,7 +11371,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.11.28-4";
+const APP_BUILD = "2026.12.01-1";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

@@ -1500,6 +1500,89 @@
   /* 송폼 마커 글씨를 악보 폭에 비례 — 확대·축소·화면 크기가 바뀌어도 악보와 같은 비율로 */
   .sheetStage{container-type:inline-size;}
   @supports (font-size:1cqw){ .markerPill{font-size:max(6px, 3.4cqw);} .markerPill .bar{font-size:max(4px, 2.3cqw);} .markerPill .del{font-size:max(5px, 2.2cqw);} }
+
+  /* ============================================================
+     RawfiNote 노트 디자인 (Claude Design 캔버스 'RawfiNote UI 제안')
+     잉크색 바탕 · 크림 종이 · 빨간 녹음 점(#E5484D)이 시그니처.
+     빨강은 여백선 · 지금 곡 · 선택된 도구 · 주요 버튼에만 쓴다.
+     ============================================================ */
+  :root[data-theme="pro"]{
+    --surface-0:#1D1A14; --surface-1:#24201A; --surface-2:#2E2920;
+    --accent-primary:#E5484D; --accent-active:#E5484D; --rec:#E5484D;
+    --glass-bg:rgba(36,32,26,0.94); --glass-border:rgba(237,229,214,0.11);
+    --panel-alt:#2A261E; --text:#EDE5D6; --text-dim:#C3B9A6; --text-muted:#A89F8D;
+    --accent-hover:#FF6B6F; --accent-dim:rgba(229,72,77,0.18); --border-focus:rgba(229,72,77,0.6);
+    --on-accent:#FFFFFF; --sel-bg:#C9383E; --on-sel:#FFFFFF; --on-sage:#FFFFFF;
+    --sage-bg:rgba(229,72,77,0.14); --sage-text:#FF8A8D; --practice-bg:rgba(229,72,77,0.10);
+    --glow:0 0 12px rgba(229,72,77,0.32);
+    --note-red:#E5484D; --note-red-deep:#C9383E; --note-paper:#F6F1E7; --note-tab:#D9CFBB; --note-tab-ink:#3B352B; --note-line:#3A342A;
+  }
+  :root[data-theme="pro"] body{background:#1D1A14;}
+  :root[data-theme="pro"] .sheetViewport{background:#1D1A14;}
+  /* 주요 버튼 · 선택 상태: 빨간 펜 */
+  :root[data-theme="pro"] button.primary{background:var(--note-red-deep); border-color:var(--note-red-deep); color:#FFFFFF; box-shadow:none;}
+  :root[data-theme="pro"] button.primary:hover{background:var(--note-red); border-color:var(--note-red); box-shadow:none;}
+  :root[data-theme="pro"] button.active{background:var(--note-red-deep); border-color:var(--note-red-deep); color:#FFFFFF; box-shadow:none;}
+  :root[data-theme="pro"] #bpmInput, :root[data-theme="pro"] .dockBpmNum, :root[data-theme="pro"] #mcBpm{color:var(--text); text-shadow:none;}
+  :root[data-theme="pro"] #bpmLabel{color:var(--text);}
+  :root[data-theme="pro"] .beatDot[data-state="accent"]{box-shadow:none;}
+  :root[data-theme="pro"] .beatDot.flash, :root[data-theme="pro"] .miniDot.flash{box-shadow:0 0 8px rgba(229,72,77,.6);}
+  :root[data-theme="pro"] input[type=number]:focus, :root[data-theme="pro"] select:focus, :root[data-theme="pro"] input[type=text]:focus{box-shadow:0 0 0 2px var(--accent-dim);}
+  /* 머리글: 노트 제목처럼 */
+  :root[data-theme="pro"] header{border-bottom:1px solid var(--note-line);}
+  :root[data-theme="pro"] header h1{font-family:'Gowun Batang',serif; font-weight:700; font-size:17px; letter-spacing:-.01em;}
+  /* 악보 = 노트 한 장: 빨간 여백선 + 종이 그림자 */
+  :root[data-theme="pro"] .sheetStage{border-radius:3px 8px 8px 3px; box-shadow:0 18px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(237,229,214,.05);}
+  :root[data-theme="pro"] .sheetStage::before{content:""; position:absolute; left:2.2%; top:0; bottom:0; width:2px; background:var(--note-red); opacity:.5; pointer-events:none;}
+  :root[data-theme="pro"] .sheetStage:has(#emptySheet:not([hidden])){background:var(--note-paper);}
+  :root[data-theme="pro"] .sheetStage:has(#emptySheet:not([hidden]))::before{opacity:.85;}
+  :root[data-theme="pro"] #emptySheet > div:nth-child(2){font-family:'Gowun Batang',serif !important; font-weight:700; color:#1D1A14;}
+  :root[data-theme="pro"] #emptySheet > div:nth-child(3){color:#6B6253 !important;}
+  :root[data-theme="pro"] #emptySheet > div:first-child{background:#E9E0CE !important;}
+  :root[data-theme="pro"] #emptySheet .hint{color:#6B6253;}
+  :root[data-theme="pro"] #emptySheet button.icon{background:transparent; border-color:#CFC4AF; color:#3B352B;}
+  :root[data-theme="pro"] #emptySheet #emptyStateLibraryBtn{color:#6B6253 !important;}
+  /* 콘티 곡 탭 = 노트 견출지 */
+  :root[data-theme="pro"] #setlistBar{background:#24201A; border-bottom:1px solid var(--note-line); gap:5px;}
+  :root[data-theme="pro"] .sbChip{background:var(--note-tab); color:var(--note-tab-ink); border:1px solid transparent; border-radius:9px; box-shadow:none;}
+  :root[data-theme="pro"] .sbChip b{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; border-radius:50%; border:1px solid rgba(59,53,43,.35); color:var(--note-tab-ink); font-size:11px;}
+  :root[data-theme="pro"] .sbChip:hover{background:#E6DDCB;}
+  :root[data-theme="pro"] .sbChip.cur{background:var(--note-red); color:#FFFFFF; border-color:var(--note-red); box-shadow:0 4px 14px rgba(229,72,77,.35);}
+  :root[data-theme="pro"] .sbChip.cur b{background:#FFFFFF; color:var(--note-red); border-color:#FFFFFF; opacity:1;}
+  body.zen #setlistBar, body.focusMode #setlistBar{background:rgba(36,32,26,.92);}
+  /* 콘티 패널 목차 */
+  :root[data-theme="pro"] .slNo{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; border:1px solid #4A4336; font-size:12px;}
+  :root[data-theme="pro"] .slCard.cur{background:#3A3329; box-shadow:none;}
+  :root[data-theme="pro"] .slCard.cur .slNo{background:var(--note-red); border-color:var(--note-red); color:#FFFFFF;}
+  :root[data-theme="pro"] .slCard.cur .slTitle{color:var(--text);}
+  /* 펜 도구 = 필통 */
+  :root[data-theme="pro"] #floatTools{background:rgba(42,38,30,.96); border:1px solid var(--note-line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  :root[data-theme="pro"] #floatTools .ftBtn{border-radius:12px; color:#C3B9A6;}
+  :root[data-theme="pro"] #floatTools .ftBtn.on{background:#3A3329; color:var(--note-red); border-color:transparent; box-shadow:none;}
+  :root[data-theme="pro"] #floatTools .ftBtn.on span, :root[data-theme="pro"] #floatTools .ftBtn.on{font-weight:800;}
+  /* 옆 탭(메트로놈 · 노트) = 크림 견출지 */
+  :root[data-theme="pro"] .edgeTab{background:var(--note-tab); color:var(--note-tab-ink); border-color:transparent; box-shadow:0 6px 16px rgba(0,0,0,.35);}
+  :root[data-theme="pro"] .edgeTab:hover{background:#E6DDCB; color:#1D1A14;}
+  /* 보관함: 곡마다 노트 한 장 */
+  :root[data-theme="pro"] .ctOv .ctBox{background:#24201A; border:1px solid var(--note-line);}
+  :root[data-theme="pro"] .ctOv .ctHead b{font-family:'Gowun Batang',serif; font-weight:700; font-size:18px;}
+  :root[data-theme="pro"] .slibSearch, :root[data-theme="pro"] .ctOv .stInput{background:var(--note-paper); color:#1D1A14; border-color:transparent;}
+  :root[data-theme="pro"] .slibSearch::placeholder{color:#6B6253;}
+  :root[data-theme="pro"] .stThumb{background:var(--note-paper); border:none; border-left:2px solid var(--note-red); border-radius:2px 6px 6px 2px; box-shadow:0 4px 10px rgba(0,0,0,.35);}
+  :root[data-theme="pro"] .slibItem:hover{background:#2E2920;}
+  :root[data-theme="pro"] .slibAcct{background:#2A261E; border-color:var(--note-line);}
+  /* 넓은 화면(아이패드 · 맥): 보관함을 노트 카드 격자로 */
+  @media (min-width:700px){
+    :root[data-theme="pro"] .slibBox{width:min(880px, 94vw); max-width:none;}
+    :root[data-theme="pro"] .slibList{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:18px 16px; align-content:start; padding:4px 2px 8px;}
+    :root[data-theme="pro"] .slibItem{position:relative; flex-direction:column; align-items:stretch; gap:6px; padding:6px; min-height:0;}
+    :root[data-theme="pro"] .slibItem .stThumb{width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; object-position:top; border-left-width:3px;}
+    :root[data-theme="pro"] .slibItem .slibMeta{padding:0 2px;}
+    :root[data-theme="pro"] .slibItem .slibTitle{font-size:14.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    :root[data-theme="pro"] .slibItem .slibPlus, :root[data-theme="pro"] .slibItem .slibRen, :root[data-theme="pro"] .slibItem .slibDel{position:absolute; top:12px; right:12px; width:36px; height:36px; min-height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(29,26,20,.82); color:#FFFFFF; border:none; padding:0; min-width:36px;}
+    :root[data-theme="pro"] .slibItem .slibPlus{background:var(--note-red-deep); font-size:18px;}
+    :root[data-theme="pro"] .slibItem .slibRen{right:54px;}
+  }
 </style>
 </head>
 <body class="noAnim">
@@ -1508,7 +1591,7 @@
   <button class="fileBtn" id="fileMenuBtn" aria-haspopup="menu" aria-expanded="false" title="파일 메뉴 — 새 프로젝트 · 보관함 · 저장 · 내보내기"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg><span>File</span><svg class="icon-svg caret" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5z"/></svg></button>
   <button class="fileBtn" id="setlistBtn" title="콘티 — 곡 순서 · Key · BPM · 송폼 · 연결 메모"><span><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h7"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>콘티</span></button>
   <h1>
-    <svg class="appMark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="228" fill="#2A2620"/><path d="M168 360H856M168 432H856M168 504H856M168 576H856M168 648H856" stroke="#EDE5D6" stroke-width="34" stroke-linecap="round"/><path d="M636 560V236C650 318 760 336 764 452" stroke="#EDE5D6" stroke-width="50" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="536" cy="612" r="118" fill="#E5484D" stroke="#2A2620" stroke-width="30"/></svg>
+    <svg class="appMark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#F6F1E7"/><rect width="100" height="17" fill="#D9CFBB"/><path d="M8 42H72M8 60H72" stroke="#3B352B" stroke-width="3"/><path d="M51 70V30" stroke="#1D1A14" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="71" r="13" fill="#E5484D" stroke="#1D1A14" stroke-width="3.5"/><rect x="76" width="12" height="100" fill="#E5484D"/></svg>
     <span class="appTitle">RawfiNote</span>
     <span class="logo-badge">PRO</span>
   </h1>
@@ -7580,7 +7663,7 @@ async function renderSongLibList(){
   rows.forEach(e=>{
     const el = document.createElement("div"); el.className = "slibItem";
     el.innerHTML = `${e.thumb ? `<img class="stThumb" src="${e.thumb}" alt="">` : `<div class="stThumb"></div>`}<div class="slibMeta"><div class="slibTitle">${escapeHtml(e.title)}</div><div class="stInfo">${e.pages}쪽</div></div>`
-      + (songLibEdit ? `<button type="button" class="icon slibRen" title="이름 바꾸기">✎</button><button type="button" class="icon slibDel" title="보관함에서 지우기"></button>` : `<span class="slibPlus">＋</span>`);
+      + (songLibEdit ? `<button type="button" class="icon slibRen" title="이름 바꾸기">✎</button><button type="button" class="icon slibDel" title="보관함에서 지우기">${ssIcon("trash")}</button>` : `<span class="slibPlus">＋</span>`);
     list.appendChild(el);
     if(!songLibEdit){
       el.addEventListener("click", async ()=>{
@@ -10188,7 +10271,7 @@ document.getElementById("toggleRightPanel").addEventListener("click", ()=>{ stat
  * warm(기존) · clean(A) · dark(B 스테이지 다크) · slate(C). 악보 종이는 모든 테마에서 흰색 그대로.
  * "전체화면에서는 스테이지 다크": 연주할 때만 어둡게 — 무대·합주실에서 눈부심을 줄인다. */
 const THEMES = [
-  {key:"pro",   name:"스테이지 · 콘솔",   hint:"스튜디오 콘솔 다크 · 앰버 불빛 · 녹음 레드", sw:["#16140F","#1F1C16","#F2A93B","#E5484D"]},
+  {key:"pro",   name:"RawfiNote 노트",   hint:"잉크 바탕 · 크림 종이 · 빨간 녹음 점",        sw:["#1D1A14","#F6F1E7","#D9CFBB","#E5484D"]},
   {key:"warm",  name:"웜 스튜디오",     hint:"지금까지 쓰던 베이지 · 테라코타",       sw:["#e7dcc8","#f9f4ed","#c67139","#201e1d"]},
   {key:"clean", name:"A · 클린 라이트",  hint:"가장 또렷함 · 밝은 레슨실, 책상 작업",   sw:["#eef1f5","#ffffff","#2457e6","#0f1729"]},
   {key:"dark",  name:"B · 스테이지 다크", hint:"악보만 밝게 · 무대, 합주실, 어두운 곳", sw:["#0d0f12","#171a1f","#ffb224","#f3f4f6"]},
@@ -11371,7 +11454,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.01-3";
+const APP_BUILD = "2026.12.01-4";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

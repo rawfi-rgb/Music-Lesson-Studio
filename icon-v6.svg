@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- RawfiNote "Band Note" 전체 채움: 아이콘 전체가 노트 표지(빨간 밴드) + 오선 라벨 위 빨간 녹음 점 음표. 모서리는 iOS·안드로이드가 깎음 -->
+  <rect width="100" height="100" fill="#1D1A14"/>
+  <rect width="11" height="100" fill="#000000" fill-opacity="0.32"/>
+  <path d="M11 0V100" stroke="#3A342A" stroke-width="0.8"/>
+  <rect x="78" width="8" height="100" fill="#E5484D"/>
+  <rect x="78" width="2" height="100" fill="#FFFFFF" fill-opacity="0.12"/>
+  <rect x="20" y="18" width="50" height="64" rx="5" fill="#F6F1E7"/>
+  <rect x="20" y="18" width="50" height="10" rx="5" fill="#D9CFBB"/>
+  <rect x="20" y="23" width="50" height="5" fill="#D9CFBB"/>
+  <path d="M25 39H65M25 46.5H65M25 54H65M25 61.5H65M25 69H65" stroke="#3B352B" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M57.5 66.5V37C58.6 43.4 65.8 44.6 67 51.8" stroke="#1D1A14" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49.5" cy="67.5" r="9.4" fill="#E5484D" stroke="#F6F1E7" stroke-width="2.8"/>
+  <circle cx="46.4" cy="64.4" r="2.1" fill="#FFFFFF" fill-opacity="0.35"/>
+</svg>

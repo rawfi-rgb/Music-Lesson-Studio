@@ -1558,6 +1558,8 @@
   /* 악보 = 노트 한 장: 빨간 여백선 + 종이 그림자 */
   :root[data-theme="pro"] .sheetStage{border-radius:3px 8px 8px 3px; box-shadow:0 18px 44px rgba(0,0,0,.5), 0 0 0 1px rgba(237,229,214,.05);}
   :root[data-theme="pro"] .sheetStage::before{content:""; position:absolute; left:2.2%; top:0; bottom:0; width:2px; background:var(--note-red); opacity:.5; pointer-events:none;}
+  /* 전체화면(연주)에서는 악보만: 빨간 여백선 숨김 */
+  :root[data-theme="pro"] body.zen .sheetStage::before, :root[data-theme="pro"] body.focusMode .sheetStage::before, :root[data-theme="pro"] .app-layout.focusMode .sheetStage::before, :root[data-theme="pro"]:fullscreen .sheetStage::before{display:none !important;}
   :root[data-theme="pro"] .sheetStage:has(#emptySheet:not([hidden])){background:var(--note-paper);}
   :root[data-theme="pro"] .sheetStage:has(#emptySheet:not([hidden]))::before{opacity:.85;}
   :root[data-theme="pro"] #emptySheet > div:nth-child(2){font-family:'Gowun Batang',serif !important; font-weight:700; color:#1D1A14;}
@@ -11718,7 +11720,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.03-2";
+const APP_BUILD = "2026.12.03-3";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

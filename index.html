@@ -829,6 +829,42 @@
   #miniCtl button.on{background:var(--accent); color:var(--on-accent); border-color:transparent; box-shadow:var(--glow);}
   #miniCtl .mcLed{width:12px; height:12px; border-radius:50%; background:color-mix(in srgb, var(--text-muted) 35%, transparent); flex:none;} #miniCtl .mcLed.on{background:var(--beat-accent); box-shadow:0 0 10px var(--beat-accent);}
 
+  /* ============ 멘트 페이지 (글 전용 빈 종이 · 오선지) ============ */
+  .ctBox.memoBox{width:980px; height:min(760px, 100%);}
+  .memoOpts{display:flex; gap:10px; flex-wrap:wrap;}
+  .memoSeg{display:flex; border:1px solid var(--border); border-radius:10px; overflow:hidden;}
+  .memoSeg button{border:0; border-radius:0; background:var(--panel-alt); color:var(--text); padding:8px 14px; font-size:13px; font-weight:700; min-height:40px;}
+  .memoSeg button + button{border-left:1px solid var(--border);}
+  .memoSeg button.on{background:var(--accent) !important; color:var(--on-accent, #fff) !important;}
+  .memoMain{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,320px); gap:14px;}
+  .memoWrite{display:flex; flex-direction:column; gap:8px; min-height:0;}
+  .memoWrite .memoTitle, .memoWrite .memoText{font-family:inherit; background:var(--panel-alt) !important; color:var(--text) !important;}
+  .memoWrite .memoText{flex:1; min-height:0; resize:none; font-size:17px;}
+  .memoPrev{overflow:auto; display:flex; flex-direction:column; gap:10px; background:var(--panel-alt); border:1px solid var(--border); border-radius:10px; padding:10px;}
+  .memoPrev canvas{width:100%; height:auto; flex:none; border-radius:3px; box-shadow:0 1px 6px rgba(0,0,0,.3);}
+  @media (max-width:767px){ .memoMain{grid-template-columns:minmax(0,1fr);} .memoPrev{display:none;} }
+  .pageThumb.memoTile{flex-direction:column; gap:3px; padding:0; font-size:11px; font-weight:700; line-height:1.2;} .memoTile .ssI{margin:0;}
+  /* ============ 멘트 페이지: 말하기 · 글자 · 펜슬 ============ */
+  .memoBar{position:absolute; top:10px; right:10px; z-index:6; display:flex; border-radius:999px; overflow:hidden; background:var(--panel); border:1px solid var(--border); box-shadow:var(--shadow-sm);}
+  .memoBar button{display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:44px; min-width:44px; padding:6px 14px; border:0; border-radius:0; font-size:13px; font-weight:700; background:transparent; color:var(--text);}
+  .memoBar button + button{border-left:1px solid var(--border);}
+  .memoBar button.on{background:var(--accent) !important; color:var(--on-accent, #fff) !important;}
+  .memoBar button.talking, .memoSeg button.talking{background:var(--danger) !important; color:#fff !important;}
+  .focusMode .memoBar{display:none;}
+  @media (max-width:767px){ .memoBar button span{display:none;} }
+  .talkStrip{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border-radius:12px; background:var(--panel); color:var(--text); border:1px solid var(--danger); font-size:16px; line-height:1.5;}
+  .talkStrip.float{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); z-index:80; width:min(720px, calc(100vw - 24px)); box-sizing:border-box; box-shadow:0 6px 24px rgba(0,0,0,.35);}
+  .talkDot{flex:none; width:12px; height:12px; border-radius:50%; background:var(--danger); animation:talkPulse 1.2s ease-in-out infinite;}
+  .talkStrip.wait .talkDot{background:var(--text-dim); animation:none;}
+  @keyframes talkPulse{50%{opacity:.3;}}
+  .talkText{flex:1 1 200px; min-width:0; max-height:4.5em; overflow:auto; overflow-wrap:anywhere;}
+  .talkText.dim{color:var(--text-dim);}
+  .talkStrip button{min-height:44px; padding:6px 14px; font-size:14px; font-weight:700;}
+  .talkHint{flex:1 1 100%; display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px; color:var(--text-dim);}
+  .talkHint[hidden]{display:none;}
+  @media (prefers-reduced-motion:reduce){ .talkDot{animation:none;} }
+  .slMemo{font-size:12.5px; line-height:1.5; color:var(--text-dim); white-space:pre-line; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:4px 0;}
+  .slCard.compact .slMemo{display:none;}
   /* ============ 콘티 텍스트로 만들기 ============ */
   .ctBox{background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:var(--radius-lg,14px); padding:18px; width:560px; max-width:94vw; max-height:88vh; display:flex; flex-direction:column; gap:12px; box-shadow:0 20px 60px rgba(0,0,0,.45);}
   .ctHead{display:flex; align-items:center; gap:8px; font-size:15px;} .ctHead b{flex:1;}
@@ -1007,6 +1043,39 @@
   .rsActions{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;}
   .rsActions button{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; font-size:14px; font-weight:800;}
   .rsActions .rsPaste{background:var(--note-red-deep, var(--accent)); border-color:var(--note-red-deep, var(--accent)); color:#fff;}
+  /* ============ 유튜브에서 송폼 가져오기 ============ */
+  .ctBox.ytBox{width:760px; height:min(960px, 100%);}
+  .ytBox .ctHead b{display:inline-flex; align-items:center; gap:6px; flex:none; white-space:nowrap;}
+  .ytBody{flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:12px; padding-right:2px;}
+  .ytBody > *{flex:none;}
+  .ytRow{display:flex; gap:8px;} .ytRow input{flex:1; min-width:0;}
+  .ytRow button, .ytFoot button, .ytKeyBox button{min-height:44px; padding:0 16px; font-size:14px; font-weight:800; white-space:nowrap;}
+  .ytOpt{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim); min-height:32px; cursor:pointer;} .ytOpt input{width:20px; height:20px; flex:none; margin:0;}
+  .ytPlayer{width:min(100%, 520px); min-height:200px; aspect-ratio:16/9; align-self:center; background:#000; border-radius:10px; overflow:hidden;} .ytPlayer[hidden]{display:none;}
+  .ytPlayer iframe, .ytPlayer > div{width:100%; height:100%; border:0; display:block;}
+  .ytMsg{font-size:13.5px; line-height:1.55; color:var(--text); background:var(--panel-alt); border:1px solid var(--border); border-radius:10px; padding:10px 12px;} .ytMsg:empty{display:none;}
+  .ytMsg.warn{border-color:var(--note-red, var(--danger, #b5523b));}
+  .ytTxt{width:100%; min-height:76px; resize:vertical; font-family:inherit; line-height:1.5; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--panel-alt); color:var(--text); box-sizing:border-box;}
+  .ytLbl{font-size:12.5px; font-weight:800; color:var(--text-dim); margin-bottom:-6px;}
+  .ytTap, .ytSkip{display:flex; flex-wrap:wrap; gap:6px;}
+  .ytTap button, .ytSkip button{min-height:44px; padding:0 13px; border-radius:999px; font-size:14px; font-weight:700; display:inline-flex; align-items:center; gap:6px;}
+  .ytSkip:empty{display:none;} .ytSkip button{min-height:36px; font-size:12.5px; opacity:.85;}
+  .ytTap .cd, .ytMark .cd{width:9px; height:9px; border-radius:50%; flex:none;}
+  .ytMarks{display:flex; flex-direction:column; border:1px solid var(--border); border-radius:10px; overflow:hidden;} .ytMarks:empty{display:none;}
+  .ytMark{display:flex; align-items:center; gap:10px; min-height:44px; padding:0 4px 0 12px;} .ytMark + .ytMark{border-top:1px solid var(--border);}
+  .ytMark.now{background:var(--panel-hover);}
+  #ytOv .ytMark button{border:0; background:transparent; color:var(--text); min-height:44px; font-size:14px; box-shadow:none; display:block; border-radius:0;}
+  #ytOv .ytMark .tm{flex:none; width:58px; padding:0; text-align:left; font-variant-numeric:tabular-nums; color:var(--text-dim);}
+  #ytOv .ytMark .nm{flex:1; min-width:0; text-align:left; padding:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #ytOv .ytMark .rm{flex:none; width:44px; padding:0; color:var(--text-dim);}
+  .ytList{display:flex; flex-direction:column; gap:2px; max-height:300px; overflow:auto;} .ytList:empty{display:none;}
+  #ytOv .ytItem{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:6px 8px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--text); text-align:left;} #ytOv .ytItem.on{border-color:var(--accent); background:var(--panel-hover);}
+  .ytItem img{width:120px; height:68px; object-fit:cover; border-radius:6px; flex:none; background:#000;}
+  .ytItem span{min-width:0;} .ytItem b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.35;} .ytItem small{display:block; font-size:12px; color:var(--text-dim); margin-top:2px;} .ytItem em{font-style:normal; font-weight:800; color:var(--accent);}
+  .ytKeyBox{font-size:13px; color:var(--text-dim); line-height:1.6;} .ytKeyBox summary{cursor:pointer; min-height:36px; display:flex; align-items:center; font-weight:700;} .ytKeyBox .ytRow{margin-top:8px;}
+  .ytFoot{display:flex; align-items:center; gap:8px;} .ytFoot .ytSrc{flex:1; min-width:0; font-size:12.5px; color:var(--text-dim); line-height:1.4;}
+  #ytOv .ytFoot .ytOk{background:var(--note-red-deep, var(--accent)); border-color:var(--note-red-deep, var(--accent)); color:#fff;} .ytFoot .ytOk:disabled{opacity:.45;}
+  @media (max-width:520px){ .ytItem img{width:92px; height:52px;} .ytFoot{flex-wrap:wrap;} .ytFoot .ytSrc{flex-basis:100%;} .ytFoot button{flex:1;} }
   .askBox{width:min(440px, calc(100vw - 32px)); display:flex; flex-direction:column; gap:12px;} .askBtns{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;} .askBtns button{min-height:42px; padding:0 16px; font-weight:800;}
   .slRow{display:grid; grid-template-columns:1fr auto 1fr auto; gap:8px; margin-top:9px; align-items:end;}
   .slRow label{margin:0; font-size:9px; letter-spacing:.08em; color:var(--text-muted); font-weight:800; display:flex; flex-direction:column; gap:3px;}
@@ -2040,6 +2109,7 @@
   <div class="fmSep"></div>
   <button id="fmUpload" role="menuitem"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-8.5 8"/></svg>악보 업로드</button>
   <button id="fmAddPage" role="menuitem">＋ 페이지 추가</button>
+  <button id="fmMemo" role="menuitem">＋ 멘트 페이지 (빈 종이 · 오선지)</button>
   <button id="fmPaste" role="menuitem"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="3" rx="1"/></svg>붙여넣기</button>
   <button id="fmConti" role="menuitem"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h7"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>곡 순서 (콘티)</button>
 </div>
@@ -2468,7 +2538,7 @@ function renderProjectList(){
   });
 }
 
-const SS_ICONS = {"list": "<path d=\"M9 6h11M9 12h11M9 18h7\"/><path d=\"M4.5 6h.01M4.5 12h.01M4.5 18h.01\" stroke-width=\"3\"/>", "chord": "<path d=\"M9 18V5.5l11-2V16\"/><circle cx=\"6.5\" cy=\"18\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"16\" r=\"2.5\"/>", "page1": "<rect x=\"7\" y=\"3.5\" width=\"10\" height=\"17\" rx=\"1.5\"/>", "page2": "<rect x=\"2.5\" y=\"4\" width=\"8.5\" height=\"16\" rx=\"1.2\"/><rect x=\"13\" y=\"4\" width=\"8.5\" height=\"16\" rx=\"1.2\"/>", "cloud": "<path d=\"M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.3 9.8 4.4 4.4 0 0 0 7 18.5z\"/>", "laptop": "<rect x=\"4.5\" y=\"5\" width=\"15\" height=\"10.5\" rx=\"1.5\"/><path d=\"M2.5 19h19\"/>", "folder": "<path d=\"M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z\"/>", "clipboard": "<path d=\"M9 4.5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"3\" rx=\"1\"/>", "library": "<path d=\"M4.5 4.5H8v15H4.5zM10.5 4.5H14v15h-3.5z\"/><path d=\"m16 5.4 3.2-.8 2.8 14.6-3.2.7z\"/>", "pen": "<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z\"/><path d=\"M13.5 7l3 3\"/>", "eraser": "<path d=\"M8.5 19.5 3.8 14.8a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l4.4 4.4a1.6 1.6 0 0 1 0 2.3l-9 9z\"/><path d=\"M8.5 19.5H20\"/><path d=\"M9 8l7 7\"/>", "laser": "<circle cx=\"12\" cy=\"12\" r=\"3.2\" fill=\"currentColor\"/><path d=\"M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8\"/>", "spot": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.5\"/>", "layers": "<path d=\"m12 3.5 8.5 4.5-8.5 4.5L3.5 8z\"/><path d=\"m3.5 12 8.5 4.5 8.5-4.5\"/><path d=\"m3.5 16 8.5 4.5 8.5-4.5\"/>", "trash": "<path d=\"M4.5 7h15\"/><path d=\"M9.5 7V4.5h5V7\"/><path d=\"M6.5 7l1 13h9l1-13\"/><path d=\"M10 11v5.5M14 11v5.5\"/>", "text": "<path d=\"M5 7V5h14v2\"/><path d=\"M12 5v14\"/><path d=\"M9.5 19h5\"/>", "lock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3\"/>", "unlock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 7.7-1.5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "doc": "<path d=\"M6 3.5h8l4 4v13H6z\"/><path d=\"M14 3.5v4h4\"/>", "save": "<path d=\"M5 4.5h11l3 3v12H5z\"/><path d=\"M8 4.5v5h7v-5\"/><path d=\"M8 19.5V14h8v5.5\"/>", "export": "<path d=\"M12 15V3.5\"/><path d=\"M7.5 8 12 3.5 16.5 8\"/><path d=\"M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5\"/>", "image": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m20.5 16-5-5-8.5 8\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"m15 15 5 5\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "memo": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"16\" rx=\"2\"/><path d=\"M8.5 9h7M8.5 12.5h7M8.5 16h4\"/>", "clip": "<path d=\"m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7\"/>", "headphones": "<path d=\"M4 17v-4a8 8 0 0 1 16 0v4\"/><rect x=\"3.5\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"16.5\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/>", "eye": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "magnet": "<path d=\"M6 4.5v7a6 6 0 0 0 12 0v-7\"/><path d=\"M9.5 4.5v7a2.5 2.5 0 0 0 5 0v-7\"/><path d=\"M6 8.5h3.5M14.5 8.5H18\"/>", "loop": "<path d=\"M17 3.5l3 3-3 3\"/><path d=\"M20 6.5H8a4 4 0 0 0-4 4v1\"/><path d=\"M7 20.5l-3-3 3-3\"/><path d=\"M4 17.5h12a4 4 0 0 0 4-4v-1\"/>", "rewind": "<path d=\"M11 6.5 4.5 12l6.5 5.5zM19.5 6.5 13 12l6.5 5.5z\"/>", "ff": "<path d=\"M13 6.5 19.5 12 13 17.5zM4.5 6.5 11 12l-6.5 5.5z\"/>", "stop": "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.5\"/>", "pause": "<path d=\"M9 6v12M15 6v12\" stroke-width=\"2.6\"/>", "pin": "<path d=\"M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.3\"/>", "warn": "<path d=\"M12 4 2.8 19.5h18.4z\"/><path d=\"M12 10v4.5M12 17.2h.01\"/>", "undo": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "redo": "<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5a5.5 5.5 0 0 0 0 11H13\"/>"};
+const SS_ICONS = {"mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3\"/>", "list": "<path d=\"M9 6h11M9 12h11M9 18h7\"/><path d=\"M4.5 6h.01M4.5 12h.01M4.5 18h.01\" stroke-width=\"3\"/>", "chord": "<path d=\"M9 18V5.5l11-2V16\"/><circle cx=\"6.5\" cy=\"18\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"16\" r=\"2.5\"/>", "page1": "<rect x=\"7\" y=\"3.5\" width=\"10\" height=\"17\" rx=\"1.5\"/>", "page2": "<rect x=\"2.5\" y=\"4\" width=\"8.5\" height=\"16\" rx=\"1.2\"/><rect x=\"13\" y=\"4\" width=\"8.5\" height=\"16\" rx=\"1.2\"/>", "cloud": "<path d=\"M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.3 9.8 4.4 4.4 0 0 0 7 18.5z\"/>", "laptop": "<rect x=\"4.5\" y=\"5\" width=\"15\" height=\"10.5\" rx=\"1.5\"/><path d=\"M2.5 19h19\"/>", "folder": "<path d=\"M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z\"/>", "clipboard": "<path d=\"M9 4.5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"3\" rx=\"1\"/>", "library": "<path d=\"M4.5 4.5H8v15H4.5zM10.5 4.5H14v15h-3.5z\"/><path d=\"m16 5.4 3.2-.8 2.8 14.6-3.2.7z\"/>", "pen": "<path d=\"M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z\"/><path d=\"M13.5 7l3 3\"/>", "eraser": "<path d=\"M8.5 19.5 3.8 14.8a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l4.4 4.4a1.6 1.6 0 0 1 0 2.3l-9 9z\"/><path d=\"M8.5 19.5H20\"/><path d=\"M9 8l7 7\"/>", "laser": "<circle cx=\"12\" cy=\"12\" r=\"3.2\" fill=\"currentColor\"/><path d=\"M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8\"/>", "spot": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.5\"/>", "layers": "<path d=\"m12 3.5 8.5 4.5-8.5 4.5L3.5 8z\"/><path d=\"m3.5 12 8.5 4.5 8.5-4.5\"/><path d=\"m3.5 16 8.5 4.5 8.5-4.5\"/>", "trash": "<path d=\"M4.5 7h15\"/><path d=\"M9.5 7V4.5h5V7\"/><path d=\"M6.5 7l1 13h9l1-13\"/><path d=\"M10 11v5.5M14 11v5.5\"/>", "text": "<path d=\"M5 7V5h14v2\"/><path d=\"M12 5v14\"/><path d=\"M9.5 19h5\"/>", "lock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3\"/>", "unlock": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 0 1 7.7-1.5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "doc": "<path d=\"M6 3.5h8l4 4v13H6z\"/><path d=\"M14 3.5v4h4\"/>", "save": "<path d=\"M5 4.5h11l3 3v12H5z\"/><path d=\"M8 4.5v5h7v-5\"/><path d=\"M8 19.5V14h8v5.5\"/>", "export": "<path d=\"M12 15V3.5\"/><path d=\"M7.5 8 12 3.5 16.5 8\"/><path d=\"M5 13.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5\"/>", "image": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m20.5 16-5-5-8.5 8\"/>", "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6\"/><path d=\"m15 15 5 5\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "memo": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"16\" rx=\"2\"/><path d=\"M8.5 9h7M8.5 12.5h7M8.5 16h4\"/>", "clip": "<path d=\"m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7\"/>", "headphones": "<path d=\"M4 17v-4a8 8 0 0 1 16 0v4\"/><rect x=\"3.5\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"16.5\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/>", "eye": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "magnet": "<path d=\"M6 4.5v7a6 6 0 0 0 12 0v-7\"/><path d=\"M9.5 4.5v7a2.5 2.5 0 0 0 5 0v-7\"/><path d=\"M6 8.5h3.5M14.5 8.5H18\"/>", "loop": "<path d=\"M17 3.5l3 3-3 3\"/><path d=\"M20 6.5H8a4 4 0 0 0-4 4v1\"/><path d=\"M7 20.5l-3-3 3-3\"/><path d=\"M4 17.5h12a4 4 0 0 0 4-4v-1\"/>", "rewind": "<path d=\"M11 6.5 4.5 12l6.5 5.5zM19.5 6.5 13 12l6.5 5.5z\"/>", "ff": "<path d=\"M13 6.5 19.5 12 13 17.5zM4.5 6.5 11 12l-6.5 5.5z\"/>", "stop": "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.5\"/>", "pause": "<path d=\"M9 6v12M15 6v12\" stroke-width=\"2.6\"/>", "pin": "<path d=\"M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.3\"/>", "warn": "<path d=\"M12 4 2.8 19.5h18.4z\"/><path d=\"M12 10v4.5M12 17.2h.01\"/>", "undo": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "redo": "<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5a5.5 5.5 0 0 0 0 11H13\"/>"};
 function ssIcon(k){ return '<svg class="ssI" viewBox="0 0 24 24" aria-hidden="true">' + (SS_ICONS[k]||"") + "</svg>"; }
 function updateCurrentProjectLabel(){
   const el = document.getElementById("currentProjectLabel");
@@ -2559,7 +2629,7 @@ async function buildPagesData(){
       sheet._cloudImageCache = imageB64;
       sheet.dirtyImage = false;
     }
-    pagesData.push({index:i, image:imageB64, annotations:sheet.annotations||[], markers:sheet.markers||[], textBoxes:sheet.textBoxes||[], guides:sheet.guides||[], songMeta:sheet.songMeta||null, songColor:sheet.songColor||null, songName:sheet.songName||null, chords:sheet.chords||null, key:sheet.key||null, transpose:sheet.transpose||0});
+    pagesData.push({index:i, image:imageB64, annotations:sheet.annotations||[], markers:sheet.markers||[], textBoxes:sheet.textBoxes||[], guides:sheet.guides||[], songMeta:sheet.songMeta||null, songColor:sheet.songColor||null, songName:sheet.songName||null, memo:sheet.memo||null, chords:sheet.chords||null, key:sheet.key||null, transpose:sheet.transpose||0});
   }
   return pagesData;
 }
@@ -2712,7 +2782,7 @@ async function loadProjectData(id){
     const blob = pd.image ? await dataUrlToBlob(pd.image) : null;
     sheets.push({
       id: uid(), blob, dirtyImage:false, _cloudImageCache: pd.image || null,
-      annotations: pd.annotations||[], markers: pd.markers||[], textBoxes: pd.textBoxes||[], guides: pd.guides||[], songMeta: pd.songMeta||null, songColor: pd.songColor||null, songName: pd.songName||null,
+      annotations: pd.annotations||[], markers: pd.markers||[], textBoxes: pd.textBoxes||[], guides: pd.guides||[], songMeta: pd.songMeta||null, songColor: pd.songColor||null, songName: pd.songName||null, memo: pd.memo||null,
       chords: pd.chords||null, key: pd.key||null, transpose: pd.transpose||0,
     });
   }
@@ -3099,7 +3169,7 @@ async function buildProjectFileData(name){
   for(const sheet of state.sheets){
     if(sheet.kind==="pdf" && !(sheet.blob instanceof Blob)) await ensurePageBlob(sheet);
     const image = sheet.blob instanceof Blob ? await compressBlobForLocalSave(sheet.blob) : null;
-    pages.push({image, srcW: sheet.blob instanceof Blob ? localSaveSrcW(sheet.blob) : null, annotations:sheet.annotations||[], markers:sheet.markers||[], textBoxes:sheet.textBoxes||[], guides:sheet.guides||[], songMeta:sheet.songMeta||null, songColor:sheet.songColor||null, songName:sheet.songName||null, chords:sheet.chords||null, textItems:sheet.textItems||null, key:sheet.key||null, transpose:sheet.transpose||0});
+    pages.push({image, srcW: sheet.blob instanceof Blob ? localSaveSrcW(sheet.blob) : null, annotations:sheet.annotations||[], markers:sheet.markers||[], textBoxes:sheet.textBoxes||[], guides:sheet.guides||[], songMeta:sheet.songMeta||null, songColor:sheet.songColor||null, songName:sheet.songName||null, memo:sheet.memo||null, chords:sheet.chords||null, textItems:sheet.textItems||null, key:sheet.key||null, transpose:sheet.transpose||0});
   }
   return {
     __type:"music-lesson-studio-project", version:1,
@@ -3310,7 +3380,7 @@ async function applyProjectFileData(data){
   let legacyShift = 0;
   for(const p of (data.pages||[])){
     const blob = p.image ? await dataUrlToBlob(p.image) : null;
-    const sh = {id:uid(), blob, dirtyImage:true, annotations:p.annotations||[], markers:p.markers||[], textBoxes:p.textBoxes||[], guides:p.guides||[], songMeta:p.songMeta||null, songColor:p.songColor||null, songName:p.songName||null, chords:p.chords||null, textItems:p.textItems||null, key:p.key||null, transpose:p.transpose||0};
+    const sh = {id:uid(), blob, dirtyImage:true, annotations:p.annotations||[], markers:p.markers||[], textBoxes:p.textBoxes||[], guides:p.guides||[], songMeta:p.songMeta||null, songColor:p.songColor||null, songName:p.songName||null, memo:p.memo||null, chords:p.chords||null, textItems:p.textItems||null, key:p.key||null, transpose:p.transpose||0};
     if(p.srcW) await fitAnnotationsToImage(sh, p.srcW);
     else if(blob && sh.annotations.length){
       // 예전 버전 파일: 2000px 넘는 원본을 줄여 저장하면서 필기 좌표는 그대로 둬서 어긋난다.
@@ -6742,6 +6812,11 @@ function renderPageStrip(){
   addTile.textContent = "＋";
   addTile.addEventListener("click", ()=> document.getElementById("addPageInput").click());
   strip.appendChild(addTile);
+  const memoTile = document.createElement("button");
+  memoTile.type = "button"; memoTile.className = "pageThumb addTile memoTile"; memoTile.id = "memoPageBtn";
+  memoTile.innerHTML = ssIcon("memo") + "<span>멘트</span>"; memoTile.title = "간증 · 말씀 · 멘트를 적는 빈 페이지 · 오선지 넣기";
+  memoTile.addEventListener("click", ()=> openMemoEditor(null));
+  strip.appendChild(memoTile);
   if(focusMode) renderFocusPages();
 }
 
@@ -6843,7 +6918,7 @@ function computeContiSongs(){
         .forEach(m=> derived.push({label:m.label, color:m.color, page:i}));
     });
     const custom = Array.isArray(meta.form) && meta.form.length;
-    const form = custom ? meta.form.map(f=>{ const hit = derived.find(d=> d.label === f.label); return {label:f.label, color:f.color || (hit && hit.color) || null, page:hit ? hit.page : g.pages[0]}; }) : derived;
+    const form = custom ? meta.form.map(f=>{ const hit = derived.find(d=> d.label === f.label) || derived.find(d=> d.label === String(f.label).replace(/\s*(\d|×|\().*$/, "")); return {label:f.label, color:f.color || (hit && hit.color) || null, page:hit ? hit.page : g.pages[0]}; }) : derived;
     return {no:n + 1, color:g.color, pages:g.pages, name:first.songName || "", keyText, keyInfo, t, meta, bpm:meta.bpm || null, num:meta.num || null, den:meta.den || null, note:meta.note || "", form, customForm:!!custom, derivedForm:derived};
   });
 }
@@ -6951,6 +7026,7 @@ async function ocrTitleOfSheet(sh){                      // → {text, conf} 또
 const SECTION_WORD_RE = /^(intro|verse|chorus|bridge|outro|interlude|pre-?chorus|coda|tag|ending|v\d|c\d|1절|2절|3절|후렴|간주|전주|후주|rit|a tempo|tempo|moderato|allegro|andante|♩|=|bpm)(\s|$|\d)/i;
 function normTitle(t){ return (t || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, ""); }
 async function pageTitleFor(sh, useOcr){                          // → 제목 문자열 또는 null
+  if(sh.memo) return null;                                        // 멘트 페이지는 악보가 아니다
   let items = sh.textItems;
   if(!items && sh.kind === "pdf" && sh.pdfSourceId && pdfBuffers.has(sh.pdfSourceId)){ try{ items = await pdfPageTokens(await getPdfDoc(sh.pdfSourceId), sh.pageNumber); }catch(e){} }
   if(items && items.length >= 3){ const t = detectPdfTitle(items); if(t) return t; if(items.filter(x=> /[가-힣A-Za-z]{2,}/.test(x.t)).length >= 5) return null; }   // 글자 층이 있는데 제목이 없으면 이어지는 페이지
@@ -6966,7 +7042,7 @@ async function autoSplitSongs(opts){
     const from = Math.max(0, opts.from || 0), to = Math.min(state.sheets.length, opts.to == null ? state.sheets.length : opts.to);
     const titles = []; let slow = false;
     for(let i = from; i < to; i++){
-      const sh = state.sheets[i], needOcr = !(sh.textItems && sh.textItems.length >= 3);
+      const sh = state.sheets[i], needOcr = !sh.memo && !(sh.textItems && sh.textItems.length >= 3);
       if(needOcr && !slow){ slow = true; showToast("악보 제목을 읽는 중… (처음엔 한글 인식 데이터를 받느라 1분쯤 걸려요)", {ms:5000}); }
       if(btn) btn.textContent = `✂ 분석 중… ${i - from + 1}/${to - from}`;
       let t = null; try{ t = await pageTitleFor(sh, true); }catch(e){ if(needOcr && i === from){ showToast("글자 인식을 불러오지 못했어요 (인터넷 연결 확인)"); return; } }
@@ -7002,7 +7078,7 @@ async function autoSplitSongs(opts){
 let ocrBusy = false;
 async function ocrSongTitles(auto){
   if(ocrBusy) return; const songs = computeContiSongs();
-  const todo = songs.filter(sg=>{ const f = state.sheets[sg.pages[0]]; return !sg.name || /^붙여넣은 악보 \d+$/.test(sg.name) || /^곡 \d+$/.test(sg.name) || GENERIC_NAME_RE.test(sg.name); });
+  const todo = songs.filter(sg=>{ const f = state.sheets[sg.pages[0]]; if(f.memo) return false; return !sg.name || /^붙여넣은 악보 \d+$/.test(sg.name) || /^곡 \d+$/.test(sg.name) || GENERIC_NAME_RE.test(sg.name); });
   if(!todo.length){ if(!auto) showToast("제목을 채울 곡이 없어요 (이미 이름이 있는 곡은 건드리지 않아요)"); return; }
   ocrBusy = true; const btn = document.getElementById("slOcr"); const before = pageSnap(); let n = 0;
   try{
@@ -7053,7 +7129,9 @@ function showSongCtx(sg, x, y){
   const hd = document.createElement("div"); hd.className = "hd"; hd.textContent = `${String(sg.no).padStart(2, "0")} ${sg.name || "곡 " + sg.no}`; m.appendChild(hd);
   const add = (label, cls, fn)=>{ const b = document.createElement("button"); b.type = "button"; b.textContent = label; if(cls) b.className = cls; b.addEventListener("click", ()=>{ closeSongCtx(); fn(); }); m.appendChild(b); };
   const all = computeContiSongs(), i = all.findIndex(x=> x.pages[0] === sg.pages[0]);
-  add("악보 바꾸기…", "", ()=> openReplaceSong(sg));
+  { const ms = sg.pages.map(k=> state.sheets[k]).find(s=> s && s.memo); if(ms) add("멘트 고치기…", "", ()=> openMemoEditor(ms)); }
+  if(!isMemoSong(sg)) add("악보 바꾸기…", "", ()=> openReplaceSong(sg));
+  if(!isMemoSong(sg)) add("유튜브에서 송폼…", "", ()=> openYtForm(sg));
   add("✎ 제목 바꾸기", "", ()=>{ const t = window.prompt("곡 제목", sg.name || ""); if(t !== null){ state.sheets[sg.pages[0]].songName = t.trim() || null; scheduleSave(); updateSongHL(); if(document.getElementById("contiPanel")) renderContiBody(); try{ renderSetlistBar(); }catch(e){} } });
   if(i >= 0 && all.length > 1){
     const lb = document.createElement("div"); lb.className = "ctxLbl"; lb.textContent = "몇 번째로 옮길까요?"; m.appendChild(lb);
@@ -7086,7 +7164,7 @@ function replaceSongPages(sg, newSheets, title){
   const before = pageSnap();
   const first = state.sheets[sg.pages[0]], col = first.songColor || nextSongColor((state.sheets[sg.pages[0] - 1] || {}).songColor, null);
   const oldMeta = Object.assign({}, first.songMeta || {});
-  delete oldMeta.key; delete oldMeta.form;                           // 새 악보의 키 · 송폼은 새 악보를 따른다
+  delete oldMeta.key; delete oldMeta.form; delete oldMeta.yt;                           // 새 악보의 키 · 송폼은 새 악보를 따른다
   newSheets.forEach(s=>{ s.songColor = col; if(s !== newSheets[0]) s.songName = null; });
   newSheets[0].songName = (title || first.songName || "").trim() || null;
   newSheets[0].songMeta = Object.assign({}, oldMeta, newSheets[0].songMeta || {});
@@ -7269,11 +7347,11 @@ function openReplaceSong(sg0){
 function openSongForm(p){
   if(p.querySelector(".slNewForm")) return;
   const f = document.createElement("div"); f.className = "slNewForm";
-  f.innerHTML = `<input class="slInp" data-f="t" placeholder="곡 제목"><div class="row"><input class="slInp" data-f="k" placeholder="Key (G, Am…)"><input class="slInp" data-f="b" type="number" min="20" max="300" placeholder="BPM"></div><textarea class="slInp" data-f="n" rows="2" placeholder="멘트 · 연결 메모"></textarea><div class="row"><button type="button" class="slMini" data-f="x">취소</button><button type="button" class="slEdit on" data-f="ok">추가</button></div>`;
+  f.innerHTML = `<input class="slInp" data-f="t" placeholder="곡 제목"><div class="row"><input class="slInp" data-f="k" placeholder="Key (G, Am…)"><input class="slInp" data-f="b" type="number" min="20" max="300" placeholder="BPM"></div><textarea class="slInp" data-f="n" rows="2" placeholder="멘트 · 연결 메모"></textarea><div class="row"><button type="button" class="slMini" data-f="x">취소</button><button type="button" class="slMini" data-f="yt">추가하고 유튜브 송폼</button><button type="button" class="slEdit on" data-f="ok">추가</button></div>`;
   p.insertBefore(f, p.querySelector(".slFoot")); f.querySelector('[data-f="t"]').focus();
   const q = k=> f.querySelector(`[data-f="${k}"]`);
   q("x").addEventListener("click", ()=> f.remove());
-  q("ok").addEventListener("click", async ()=>{
+  const addSong = async (yt)=>{
     const title = q("t").value.trim(); if(!title){ showToast("곡 제목을 적어 주세요"); return; }
     const key = q("k").value.trim(); if(key && !parseKeyText(key)){ showToast("Key 형식: G, Am, Bb, F#m …"); return; }
     const bpm = parseInt(q("b").value, 10), note = q("n").value.trim();
@@ -7282,8 +7360,272 @@ function openSongForm(p){
     sh.songName = title; sh.songColor = nextSongColor((state.sheets[state.sheets.length - 1] || {}).songColor, null);
     sh.songMeta = {}; if(key) sh.songMeta.key = key; if(bpm >= 20 && bpm <= 300) sh.songMeta.bpm = bpm; if(note) sh.songMeta.note = note;
     state.sheets.push(sh); state.currentIndex = state.sheets.length - 1; renderSheet(); scheduleSave(); f.remove();
-    const sg = currentSong(); if(sg) applySongTempo(sg); renderContiBody();
+    const sg = currentSong(); if(sg) applySongTempo(sg); renderContiBody(); if(yt && sg) openYtForm(sg);
+  };
+  q("ok").addEventListener("click", ()=> addSong(false)); q("yt").addEventListener("click", ()=> addSong(true));
+}
+/* ============ 유튜브에서 송폼 가져오기 ============
+ * 유튜브는 곡의 구성(벌스 · 코러스 …)을 따로 알려 주지 않는다. 올린 사람이 설명 · 챕터에 적어 둔 영상에만 있다.
+ * 그래서 ① 설명 글에 적힌 섹션만 골라 오고 ② 없으면 없다고 말하고, 영상을 들으며 섹션 단추를 눌러 직접 표시한다.
+ * 결과는 songMeta.form(콘티의 송폼 칩)에 넣고, 어느 영상이었는지는 songMeta.yt = {id, marks?:[{label,color,t}]} 에 남긴다. */
+const YT_KEY_LS = "mls-yt-key";                                    // YouTube Data API 키(선택): 이 기기에만, 프로젝트 · 동기화에는 넣지 않는다
+function ytVideoId(text){
+  const m = String(text || "").match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+  return m ? m[1] : null;
+}
+const ytClock = (t)=>{ t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = String(t % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`; };
+/* [쓰인 말, 송폼 종류(색), 칩 이름] — 줄 전체가 섹션 이름일 때만 인정한다 ("주 이름 찬양 Intro", "Verse chords" 는 섹션이 아니다) */
+const YT_SEC = [
+  [/^(?:pre[\s-]*(?:chorus|cho|ch|c)?|p\.?c|프리[\s-]*(?:코러스|후렴)?)(?![a-z가-힣])/, "prechorus", "프리코러스"],
+  [/^(?:post[\s-]*(?:chorus|cho)|포스트[\s-]*코러스)(?![a-z가-힣])/, "chorus", "포스트코러스"],
+  [/^(?:introduction|intro|int|인트로|전주)(?![a-z가-힣])/, "intro", "인트로"],
+  [/^(?:verse|vers|ver|v|벌스|버스)(?![a-z가-힣])/, "verse", "벌스"],
+  [/^(?:chorus|cho|ch|c|refrain|hook|코러스|후렴구?|싸비|사비|훅)(?![a-z가-힣])/, "chorus", "코러스"],
+  [/^(?:bridge|brid|br|b|브릿지|브리지)(?![a-z가-힣])/, "bridge", "브릿지"],
+  [/^(?:interlude|inter|간주|인터루드|인터)(?![a-z가-힣])/, "interlude", "간주"],
+  [/^(?:instrumental|instrument|inst|연주)(?![a-z가-힣])/, "interlude", "Inst"],
+  [/^(?:(?:guitar|gt|eg|기타|일렉|piano|건반|피아노)[\s.]*)?(?:solo|솔로)(?![a-z가-힣])/, "interlude", "솔로"],
+  [/^(?:outro|아웃트로|아우트로|후주)(?![a-z가-힣])/, "outro", "아웃트로"],
+  [/^(?:ending|end|엔딩)(?![a-z가-힣])/, "outro", "엔딩"],
+  [/^(?:tag|태그)(?![a-z가-힣])/, "tag", "태그"],
+  [/^(?:vamp|뱀프)(?![a-z가-힣])/, "tag", "Vamp"],
+  [/^(?:coda|코다)(?![a-z가-힣])/, "outro", "코다"],
+  [/^(?:break[\s-]*down|브레이크다운)(?![a-z가-힣])/, "interlude", "브레이크다운"],
+  [/^(?:turn[\s-]*around|턴어라운드)(?![a-z가-힣])/, "interlude", "턴어라운드"],
+];
+const YT_PRE = /^(final|last|big|double|half|down|soft|full|마지막|끝)\s+(?=\S)/, YT_TAIL = /^(repeat|again|reprise|반복|full(?: band)?|build[\s-]*up|빌드업|down|half|soft|piano|acoustic|a\s?cappella|acapella|아카펠라|key\s?up|키업|전조|ad[\s-]?lib|애드립)$/;
+/* 섹션 이름 하나 → {label, color} 또는 null. ctx.flow = "I - V1 - C" 같은 약어 줄, ctx.letters = A · B · C 를 그대로 쓰는 곡 */
+function ytSection(raw, ctx){
+  ctx = ctx || {};
+  let s = String(raw || "").normalize("NFKC").toLowerCase().replace(/[\u200b-\u200d\ufe0f\u2190-\u21ff\u2300-\u27bf\u2b00-\u2bff]|[\ud800-\udbff][\udc00-\udfff]/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(/^\d{1,2}[.)]\s+/, "").replace(/^[\s\-–—:|•·~>*#_=]+|[\s\-–—:|•·~<*#_=]+$/g, "");
+  if(/^[(\[<{][^()\[\]<>{}]*[)\]>}]$/.test(s)) s = s.slice(1, -1).trim();
+  if(!s || s.length > 44) return null;
+  let q = "", rep = "", m;
+  if((m = s.match(/\s*(?:[x*]\s*(\d)|\b(\d)\s*x)$/)) && m.index > 0){ rep = m[1] || m[2]; s = s.slice(0, m.index).trim(); }
+  if((m = s.match(/\s*[(\[]([^()\[\]]{1,24})[)\]]$/)) && m.index > 0){ q = m[1].trim(); s = s.slice(0, m.index).trim(); }
+  if(!rep && (m = q.match(/^(?:[x*]\s*(\d)|(\d)\s*[x번])$/))){ rep = m[1] || m[2]; q = ""; }
+  if((m = s.match(YT_PRE))){ q = q || m[1]; s = s.slice(m[0].length); }
+  const done = (key, name, n)=>{ const ft = findFormType(key); if(q){ const o = String(raw).normalize("NFKC"), at = o.toLowerCase().indexOf(q); if(at >= 0) q = o.substr(at, q.length); } return {label:name + (n ? " " + n : "") + (rep && rep !== "1" ? " ×" + rep : "") + (q ? ` (${q})` : ""), color:(ft && ft.color) || null}; };
+  if((m = s.match(/^([a-d])(?:\s*(?:part|파트))?$/)) && (ctx.letters || s.length > 1)){ const u = m[1].toUpperCase(); return done("sec" + u, u, ""); }
+  if((m = s.match(/^(\d)\s*절(?:\s*(후렴|코러스|chorus))?$/))) return m[2] ? done("chorus", "코러스", m[1]) : done("verse", "벌스", m[1]);
+  if(ctx.flow && (m = s.match(/^([iot])(\d?)$/))) return m[1] === "i" ? done("intro", "인트로", m[2]) : m[1] === "o" ? done("outro", "아웃트로", m[2]) : done("tag", "태그", m[2]);
+  for(const [re, key, name] of YT_SEC){
+    m = s.match(re); if(!m) continue;
+    let r = s.slice(m[0].length), n = "";
+    const k = r.match(/^[\s.\-#]*(\d{1,2}(?:[a-d]|['’])?)(?![\d:])/); if(k){ n = k[1].replace("’", "'"); r = r.slice(k[0].length); }
+    r = r.replace(/^[\s\-–—:,.]+|[\s.]+$/g, "");
+    if(!r) return done(key, name, n);
+    if(!q && YT_TAIL.test(r)){ q = r; return done(key, name, n); }
+    return null;
+  }
+  return null;
+}
+/* 글(영상 설명 · 챕터 목록 · "I - V1 - C" 줄 · [Verse] 제목이 붙은 글) → {kind, items:[{label,color,t}], skipped:[{raw,t}]} */
+function parseSongForm(text){
+  const lines = String(text || "").replace(/\r/g, "").split("\n").map(l=> l.trim()).filter(Boolean);
+  const T = /(^|[^\d:.])((?:\d{1,2}:)?\d{1,3}:[0-5]\d)(?![\d:])/g, sec = (c)=> c.split(":").reduce((a, b)=> a * 60 + +b, 0);
+  const clean = (x)=> x.replace(/^[\s\-–—:|•·~>)\]]+|[\s\-–—:|•·~<(\[]+$/g, "").trim();
+  const found = [], bare = [];
+  lines.forEach((l, li)=>{
+    if(/https?:\/\//.test(l)) l = l.replace(/https?:\/\/\S+/g, " ");
+    const hits = []; let m; T.lastIndex = 0; while((m = T.exec(l))) hits.push({t:sec(m[2]), a:m.index + m[1].length, b:m.index + m[0].length});
+    if(!hits.length) return;
+    const gap = hits.map((h, i)=> clean(l.slice(h.b, i + 1 < hits.length ? hits[i + 1].a : l.length))), head = clean(l.slice(0, hits[0].a));
+    if(gap.every(g=> !g)){ if(head) found.push({raw:head, t:hits[0].t, li}); else bare.push({t:hits[0].t, li}); return; }   // "Intro 0:00" · 시간만 있는 줄
+    if(!gap[gap.length - 1] && head){ [head].concat(gap.slice(0, -1)).forEach((g, i)=>{ if(g) found.push({raw:g, t:hits[i].t, li}); }); return; }   // "Intro 0:00 Verse 0:20"
+    let st = null; hits.forEach((h, i)=>{ if(st === null) st = h.t; if(gap[i]){ found.push({raw:gap[i], t:st, li}); st = null; } });               // "0:00 Intro 0:20 Verse" · "0:00~0:20 Intro"
   });
+  if(bare.length){                                                 // 시간과 이름이 서로 다른 줄 (유튜브 챕터 목록을 복사한 글)
+    const tl = new Set(bare.map(b=> b.li)), pick = (d)=> bare.map(b=> ({raw:tl.has(b.li + d) ? "" : lines[b.li + d] || "", t:b.t, li:b.li})).filter(x=> x.raw);
+    const score = (a)=> a.filter(x=> ytSection(x.raw)).length, up = pick(-1), dn = pick(1);
+    const a = score(up), b = score(dn); (a === b ? (tl.has(lines.length - 1) ? up : dn) : a > b ? up : dn).forEach(x=> found.push(x));
+  }
+  const letters = (arr)=> !arr.some(r=> /^\s*[\[(]?\s*(v|벌스|버스|chorus|코러스|후렴|\d\s*절)/i.test(r));      // V · 코러스가 없으면 A · B · C 는 약어가 아니라 이름
+  if(found.length){
+    found.sort((x, y)=> x.t - y.t || x.li - y.li);
+    const uniq = found.filter((f, i)=> !i || f.t !== found[i - 1].t || f.raw !== found[i - 1].raw), ctx = {letters:letters(uniq.map(f=> f.raw))};
+    const items = [], skipped = []; uniq.forEach(f=>{ const s = ytSection(f.raw, ctx); if(s) items.push(Object.assign(s, {t:f.t})); else skipped.push({raw:f.raw.slice(0, 40), t:f.t}); });
+    if(items.length) return {kind:"time", items, skipped};
+    return {kind:null, items:[], skipped};
+  }
+  let best = null;
+  lines.forEach(l=>{
+    const body = l.replace(/^.{0,12}?(?:송\s*폼|song\s*form|form|구성|진행|순서)\s*[:：)\]-]\s*/i, "").replace(/\bpre[\s-]+(chorus|cho)/ig, "pre$1");
+    let tk = body.split(/\s*(?:->|=>|[-–—→➔>,/|·~])\s*/).map(x=> x.trim()).filter(Boolean);
+    if(tk.length < 3){ tk = body.split(/\s+/); if(tk.length < 3 || tk.some(x=> x.length > 9)) return; }
+    const ctx = {flow:true, letters:letters(tk)}, got = tk.map(x=> ytSection(x, ctx)), ok = got.filter(Boolean);
+    if(ok.length >= 3 && tk.length - ok.length <= (tk.length >= 6 ? 1 : 0) && (!best || ok.length > best.items.length)) best = {kind:"flow", items:ok.map(s=> Object.assign(s, {t:null})), skipped:tk.filter((x, i)=> !got[i]).map(raw=> ({raw, t:null}))};
+  });
+  if(best) return best;
+  const ctx = {letters:letters(lines)}, heads = lines.map(l=> ytSection(l, ctx)).filter(Boolean);
+  if(heads.length >= 3) return {kind:"list", items:heads.map(s=> Object.assign(s, {t:null})), skipped:[]};
+  return {kind:null, items:[], skipped:[]};
+}
+/* ---- 유튜브 플레이어(공식 IFrame API) · 검색(키가 있을 때만 Data API) ---- */
+function ytLoadApi(){
+  if(window.YT && YT.Player) return Promise.resolve();
+  if(ytLoadApi.p) return ytLoadApi.p;
+  return ytLoadApi.p = new Promise((res, rej)=>{
+    const fail = ()=>{ ytLoadApi.p = null; rej(new Error("load")); }, prev = window.onYouTubeIframeAPIReady, to = setTimeout(fail, 15000);
+    window.onYouTubeIframeAPIReady = ()=>{ clearTimeout(to); if(typeof prev === "function") prev(); res(); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.async = true; s.onerror = ()=>{ clearTimeout(to); s.remove(); fail(); }; document.head.appendChild(s);
+  });
+}
+const ytKey = ()=>{ try{ return localStorage.getItem(YT_KEY_LS) || ""; }catch(e){ return ""; } };
+const ytErr = (e)=> /[가-힣]/.test((e && e.message) || "") ? e.message : "유튜브에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+async function ytApi(path, params){
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?` + new URLSearchParams(Object.assign({}, params, {key:ytKey()})), {credentials:"omit"});
+  const j = await r.json().catch(()=> ({}));
+  if(r.ok) return j;
+  const why = JSON.stringify(j.error || {});
+  throw new Error(/quotaExceeded|RATE_LIMIT|rateLimit|dailyLimit/i.test(why) ? "오늘 쓸 수 있는 검색 횟수를 다 썼어요. 한국 시간으로 오후 4~5시쯤 다시 채워져요." : /referer|referrer/i.test(why) ? "이 주소에서는 쓸 수 없는 키예요. 구글 클라우드에서 키의 웹사이트 제한을 확인해 주세요." : /accessNotConfigured|SERVICE_DISABLED|has not been used/i.test(why) ? "이 키의 구글 프로젝트에서 YouTube Data API v3 가 꺼져 있어요." : /key/i.test(why) ? "키가 맞지 않아요. 아래에서 다시 넣어 주세요." : `유튜브 검색이 안 됐어요 (${r.status}).`);
+}
+async function ytVideos(ids){                                      // → [{id,title,channel,dur,thumb,embed,parsed}]
+  const j = await ytApi("videos", {part:"snippet,contentDetails,status", id:ids.join(","), maxResults:"50"});
+  return (j.items || []).map(v=>{
+    const d = String((v.contentDetails || {}).duration || "").match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/) || [], sn = v.snippet || {}, th = sn.thumbnails || {};
+    return {id:v.id, title:sn.title || "", channel:sn.channelTitle || "", dur:(+d[1] || 0) * 86400 + (+d[2] || 0) * 3600 + (+d[3] || 0) * 60 + (+d[4] || 0), thumb:(th.medium || th.default || {}).url || "", embed:!v.status || v.status.embeddable !== false, parsed:parseSongForm(sn.description || "")};
+  });
+}
+async function ytSearch(q){
+  const j = await ytApi("search", {part:"id", type:"video", maxResults:"12", q, regionCode:"KR", relevanceLanguage:"ko"});
+  const ids = (j.items || []).map(x=> x.id && x.id.videoId).filter(Boolean); if(!ids.length) return [];
+  const by = new Map((await ytVideos(ids)).map(v=> [v.id, v])); return ids.map(i=> by.get(i)).filter(Boolean);
+}
+/* ---- 창 ---- */
+function openYtForm(sg0){
+  if(document.getElementById("ytOv") || !sg0) return;
+  const firstSheet = state.sheets[sg0.pages[0]], curSg = ()=> computeContiSongs().find(x=> state.sheets[x.pages[0]] === firstSheet) || null;
+  const saved = (firstSheet.songMeta || {}).yt || null;
+  let vid = null, marks = [], src = "", player = null, timer = 0, dur = 0, dead = false, busy = 0;
+  const ov = document.createElement("div"); ov.id = "ytOv"; ov.className = "libraryOverlay ctOv"; ov.style.cssText = "justify-content:center; align-items:center; z-index:90;";
+  ov.innerHTML = `<div class="ctBox ytBox">
+    <div class="ctHead"><b>${ssIcon("search")}유튜브에서 송폼</b><span class="rsCur">${escapeHtml(String(sg0.no).padStart(2, "0"))} · ${escapeHtml(sg0.name || "곡 " + sg0.no)}</span><button type="button" class="icon ctX ytX" title="닫기" aria-label="닫기">✕</button></div>
+    <div class="ytBody">
+      <div class="ytRow"><input type="search" class="slibSearch ytQ" placeholder="곡 제목" aria-label="곡 제목" autocomplete="off" value="${escapeHtml(sg0.name || "")}"><button type="button" class="ytFind">유튜브에서 찾기</button></div>
+      <label class="ytOpt"><input type="checkbox" class="ytTab" checked>섹션이 적힌 연주 영상 위주로 찾기 (제목 뒤에 TAB을 붙여요)</label>
+      <div class="ytList"></div>
+      <div class="ytRow"><input type="url" class="slibSearch ytUrl" placeholder="고른 영상의 링크" aria-label="유튜브 영상 링크" autocomplete="off"><button type="button" class="ytPaste">${ssIcon("clipboard")}붙여넣기</button></div>
+      <div class="ytPlayer" hidden></div>
+      <div class="ytLbl">영상 설명에 섹션이 적혀 있으면</div>
+      <textarea class="ytTxt" aria-label="영상 설명" placeholder="설명이나 챕터 목록을 복사해 붙여넣으세요. 섹션만 골라 와요."></textarea>
+      <div class="ytMsg" role="status"></div><div class="ytSkip"></div>
+      <div class="ytLbl ytTapLbl">안 적혀 있으면, 들으면서 섹션이 시작될 때 누르기</div>
+      <div class="ytTap"></div>
+      <div class="ytMarks"></div>
+      <details class="ytKeyBox"><summary>이 창 안에서 바로 검색하기 (선택)</summary>구글 클라우드에서 만든 YouTube Data API 키를 넣으면 유튜브로 나가지 않고 여기서 찾고, 고른 영상의 설명도 자동으로 읽어요. 키는 이 기기에만 저장돼요.
+        <div class="ytRow"><input type="search" class="slibSearch ytKeyInp" placeholder="AIza…" aria-label="YouTube Data API 키" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="ytKeySave">저장</button><button type="button" class="ytKeyDel">지우기</button></div></details>
+    </div>
+    <div class="ytFoot"><span class="ytSrc"></span><button type="button" class="ytNo">취소</button><button type="button" class="ytOk" disabled>송폼에 넣기</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const $ = (c)=> ov.querySelector(c), msg = $(".ytMsg"), list = $(".ytList");
+  const say = (t, warn)=>{ msg.textContent = t || ""; msg.classList.toggle("warn", !!warn); };
+  const close = ()=>{ dead = true; clearInterval(timer); try{ player && player.destroy(); }catch(e){} ov.remove(); };
+  ctOvKeys(ov, close);
+  $(".ytX").addEventListener("click", close); $(".ytNo").addEventListener("click", close);
+  const now = ()=>{ try{ const t = player && player.getCurrentTime ? player.getCurrentTime() : null; return typeof t === "number" && isFinite(t) ? t : null; }catch(e){ return null; } };
+  const timed = ()=> marks.length > 0 && marks.every(m=> m.t !== null && m.t !== undefined);
+  const SRC = {text:"붙여넣은 글에 적힌 섹션", api:"영상 설명에 적힌 섹션", tap:"직접 누른 섹션", mix:"글에 적힌 섹션을 고친 것", saved:"지난번에 넣은 섹션"};
+  const checkLen = ()=>{ if(dur > 0 && timed() && marks[marks.length - 1].t > dur + 2) say(`적힌 시간(${ytClock(marks[marks.length - 1].t)})이 이 영상 길이(${ytClock(dur)})보다 길어요. 다른 영상의 설명일 수 있어요.`, true); };
+  const draw = ()=>{
+    const box = $(".ytMarks"); box.innerHTML = "";
+    marks.forEach((m, i)=>{
+      const r = document.createElement("div"); r.className = "ytMark";
+      r.innerHTML = `<span class="cd" style="background:${m.color || "var(--accent)"}"></span><button type="button" class="tm" title="여기부터 듣기">${m.t === null || m.t === undefined ? "" : ytClock(m.t)}</button><button type="button" class="nm" title="이름 바꾸기">${escapeHtml(m.label)}</button><button type="button" class="rm" aria-label="${escapeHtml(m.label)} 빼기">✕</button>`;
+      r.querySelector(".tm").addEventListener("click", ()=>{ if(m.t !== null && player && player.seekTo){ player.seekTo(m.t, true); player.playVideo && player.playVideo(); } });
+      r.querySelector(".nm").addEventListener("click", ()=>{ const v = prompt("섹션 이름:", m.label); if(v && v.trim()){ m.label = v.trim(); touched(); draw(); } });
+      r.querySelector(".rm").addEventListener("click", ()=>{ marks.splice(i, 1); touched(); draw(); });
+      box.appendChild(r);
+    });
+    $(".ytOk").disabled = !marks.length; $(".ytOk").textContent = marks.length ? `송폼에 넣기 (${marks.length})` : "송폼에 넣기";
+    const sg = curSg(), old = sg && sg.form.length && marks.length ? ` · 지금 송폼 ${sg.form.length}개를 바꿔요` : "";
+    $(".ytSrc").textContent = marks.length ? (SRC[src] || "") + old : "";
+  };
+  const touched = ()=>{ if(!marks.length) src = ""; else if(src !== "tap") src = "mix"; };
+  const addMark = (m)=>{ const was = !marks.length || timed(); marks.push(m); if(was && m.t !== null) marks.sort((a, b)=> a.t - b.t); if(src === "") src = "tap"; else touched(); draw(); };
+  const useParsed = (p, kind)=>{                                    // 읽은 결과를 목록으로. 섹션이 없으면 지금 목록은 건드리지 않고 없다고 말한다
+    const sk = $(".ytSkip"); sk.innerHTML = "";
+    if(!p.items.length){
+      say(p.skipped.length ? `시간은 ${p.skipped.length}개 적혀 있지만 송폼 이름이 아니에요. 영상을 들으면서 아래 섹션 단추를 눌러 주세요.` : kind === "api" ? "이 영상 설명에는 섹션이 적혀 있지 않아요. 들으면서 아래 섹션 단추를 눌러 주세요." : "이 글에는 섹션이 적혀 있지 않아요. 영상을 들으면서 아래 섹션 단추를 눌러 주세요.", true);
+      return false;
+    }
+    const prev = marks, prevSrc = src; marks = p.items.map(x=> ({label:x.label, color:x.color, t:x.t})); src = kind; draw();
+    if(prev.length && prevSrc !== "saved") showToast("표시해 둔 섹션을 새로 읽은 것으로 바꿨어요", {ms:6000, actions:[{label:"되돌리기", fn:()=>{ if(dead) return; marks = prev; src = prevSrc; draw(); }}]});
+    const n = p.skipped.length;
+    say(`섹션 ${p.items.length}개를 찾았어요.` + (n ? (n >= p.items.length ? ` 송폼이 아닌 줄이 ${n}개라 강의나 모음 영상일 수 있어요. 순서를 확인해 주세요.` : ` 송폼 이름이 아닌 ${n}개는 뺐어요. 필요하면 눌러서 넣으세요.`) : ""), n >= p.items.length);
+    p.skipped.slice(0, 12).forEach(x=>{ const b = document.createElement("button"); b.type = "button"; b.textContent = "＋ " + x.raw; b.addEventListener("click", ()=>{ addMark({label:x.raw, color:null, t:x.t}); b.remove(); }); sk.appendChild(b); });
+    checkLen(); return true;
+  };
+  const PERR = {2:"영상 링크가 맞지 않아요.", 100:"지워졌거나 비공개인 영상이에요."};
+  const setVideo = async (id)=>{
+    if(!id || (id === vid && player)) return;
+    vid = id; dur = 0; clearInterval(timer); try{ player && player.destroy(); }catch(e){} player = null;
+    const wrap = $(".ytPlayer"); wrap.hidden = false; wrap.innerHTML = "<div></div>";
+    list.querySelectorAll(".ytItem").forEach(b=> b.classList.toggle("on", b.dataset.id === id));
+    try{ await ytLoadApi(); }catch(e){ if(!dead && vid === id){ wrap.hidden = true; say("유튜브 플레이어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요. 유튜브에서 들으면서 섹션 순서만 눌러도 돼요.", true); } return; }
+    if(dead || vid !== id) return;
+    const pv = {playsinline:1, rel:0}; if(/^https?:$/.test(location.protocol)) pv.origin = location.origin;
+    const mine = player = new YT.Player(wrap.firstChild, {width:"100%", height:"100%", videoId:id, playerVars:pv, events:{
+      onReady:()=>{ if(player !== mine) return; dur = mine.getDuration() || 0; checkLen(); },
+      onStateChange:()=>{ if(player !== mine || dur) return; dur = mine.getDuration() || 0; if(dur) checkLen(); },
+      onError:(e)=>{ if(player !== mine) return; player = null; try{ mine.destroy(); }catch(x){} wrap.innerHTML = ""; wrap.hidden = true; say((PERR[e.data] || "이 영상은 앱 안에서 재생할 수 없어요.") + (e.data === 2 || e.data === 100 ? "" : " 유튜브에서 들으면서 섹션 순서만 눌러도 돼요."), true); }
+    }});
+    timer = setInterval(()=>{ const t = now(); if(t === null || !timed()) return; let k = -1; marks.forEach((m, i)=>{ if(m.t <= t + 0.2) k = i; }); $(".ytMarks").querySelectorAll(".ytMark").forEach((r, i)=> r.classList.toggle("now", i === k)); }, 300);
+  };
+  const takeText = (txt)=>{                                         // 링크 · 설명이 한꺼번에 와도 나눠 쓴다
+    const id = ytVideoId(txt); if(id){ $(".ytUrl").value = "https://youtu.be/" + id; setVideo(id); if(ytKey()) fromApi(id); }
+    const rest = txt.replace(/^\s*https?:\/\/\S+\s*$/gm, "").trim();
+    if(rest && (!id || rest.length > 8)){ $(".ytTxt").value = rest; useParsed(parseSongForm(rest), "text"); }
+    else if(!id && !rest) say("복사된 글이 없어요.", true);
+  };
+  const fromApi = async (id)=>{ const my = ++busy; try{ const v = (await ytVideos([id]))[0]; if(dead || my !== busy || vid !== id) return; if(v) useParsed(v.parsed, "api"); }catch(e){ if(!dead && my === busy) say(ytErr(e), true); } };
+  const find = async ()=>{
+    const t = $(".ytQ").value.trim(); if(!t){ showToast("곡 제목을 적어 주세요"); $(".ytQ").focus(); return; }
+    const q = t + ($(".ytTab").checked ? " TAB" : "");
+    if(!ytKey()){ window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank", "noopener"); say("유튜브에서 원하는 버전을 고르고, 공유 → 링크 복사를 한 뒤 돌아와 붙여넣기를 누르세요. 설명에 섹션이 있으면 설명도 복사해 오세요."); return; }
+    const my = ++busy; say("유튜브에서 찾는 중…");
+    try{
+      const rows = await ytSearch(q); if(dead || my !== busy) return;
+      list.innerHTML = ""; const n = rows.filter(v=> v.parsed.items.length >= 3).length;
+      say(!rows.length ? "찾은 영상이 없어요. 제목을 바꿔 보세요." : n ? `섹션이 적힌 영상이 ${n}개 있어요. 버전과 길이를 보고 고르세요.` : "섹션이 적힌 영상은 없어요. 하나를 골라 들으면서 섹션 단추를 눌러 주세요.");
+      rows.forEach(v=>{
+        const b = document.createElement("button"); b.type = "button"; b.className = "ytItem"; b.dataset.id = v.id;
+        b.innerHTML = `<img alt="" loading="lazy" src="${escapeHtml(v.thumb)}"><span><b>${escapeHtml(v.title)}</b><small>${escapeHtml(v.channel)} · ${ytClock(v.dur)}${v.parsed.items.length >= 3 ? ` · <em>섹션 ${v.parsed.items.length}개</em>` : ""}</small></span>`;
+        b.addEventListener("click", ()=>{ ++busy; $(".ytUrl").value = "https://youtu.be/" + v.id; setVideo(v.id); useParsed(v.parsed, "api"); });
+        list.appendChild(b);
+      });
+    }catch(e){ if(!dead && my === busy) say(ytErr(e), true); }
+  };
+  const syncKey = ()=>{ const on = !!ytKey(); $(".ytKeyInp").value = ""; $(".ytKeyInp").placeholder = on ? "저장된 키가 있어요" : "AIza…"; $(".ytKeyDel").hidden = !on; $(".ytFind").textContent = on ? "찾기" : "유튜브에서 찾기"; };
+  $(".ytKeySave").addEventListener("click", ()=>{ const v = $(".ytKeyInp").value.trim(); if(!/^[A-Za-z0-9_-]{30,60}$/.test(v)){ showToast("키 모양이 아니에요. 전체를 복사해 넣어 주세요"); return; } try{ localStorage.setItem(YT_KEY_LS, v); }catch(e){} syncKey(); showToast("키를 이 기기에 저장했어요"); });
+  $(".ytKeyDel").addEventListener("click", ()=>{ try{ localStorage.removeItem(YT_KEY_LS); }catch(e){} syncKey(); showToast("키를 지웠어요"); });
+  $(".ytFind").addEventListener("click", find); $(".ytQ").addEventListener("keydown", (e)=>{ if(enterKey(e)){ e.preventDefault(); find(); } });
+  $(".ytPaste").addEventListener("click", async ()=>{ let t = null; try{ t = await navigator.clipboard.readText(); }catch(e){} if(t === null){ $(".ytUrl").focus(); say("링크 칸을 길게 눌러 붙여넣어 주세요."); return; } takeText(t); });
+  $(".ytUrl").addEventListener("input", ()=>{ const v = $(".ytUrl").value, id = ytVideoId(v); if(id && id !== vid){ setVideo(id); if(ytKey()) fromApi(id); } else if(!id && v.trim().length > 12) say("유튜브 영상 링크가 아니에요.", true); });
+  let tt = 0; $(".ytTxt").addEventListener("input", ()=>{ clearTimeout(tt); tt = setTimeout(()=>{ const v = $(".ytTxt").value; if(dead || !v.trim()) return; const id = ytVideoId(v); if(id && !vid){ $(".ytUrl").value = "https://youtu.be/" + id; setVideo(id); } useParsed(parseSongForm(v), "text"); }, 250); });
+  const drawTap = ()=>{
+    const w = $(".ytTap"); w.innerHTML = "";
+    allFormTypes().forEach(ft=>{ const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<span class="cd" style="background:${ft.color}"></span>${escapeHtml(ft.label)}`; b.addEventListener("click", ()=>{ const t = now(); haptic(8); addMark({label:ft.label, color:ft.color, t:t === null ? null : Math.round(t * 10) / 10}); }); w.appendChild(b); });
+    const nb = document.createElement("button"); nb.type = "button"; nb.textContent = "＋ 새 이름"; nb.addEventListener("click", async ()=>{ await addCustomFormType(); if(!dead) drawTap(); }); w.appendChild(nb);
+  };
+  $(".ytOk").addEventListener("click", ()=>{
+    const sg = curSg(); if(!sg || !marks.length){ close(); return; }
+    const m = metaEdit(sg), had = {form:m.form, yt:m.yt}, refresh = ()=>{ scheduleSave(); if(document.getElementById("contiPanel")) renderContiBody(); updateSongHL(); };
+    m.form = marks.map(x=> ({label:x.label, color:x.color || null}));
+    if(vid) m.yt = Object.assign({id:vid}, src !== "api" && timed() ? {marks:marks.map(x=> ({label:x.label, color:x.color || null, t:x.t}))} : {}); else delete m.yt;   // API 로 읽은 시간은 오래 두지 않는다(유튜브 정책) — 다시 열면 새로 읽는다
+    const n = marks.length; close(); refresh();
+    showToast(`'${sg.name || "곡 " + sg.no}' 송폼 ${n}개를 넣었어요`, {ms:6000, actions:[{label:"되돌리기", fn:()=>{ ["form", "yt"].forEach(k=>{ if(had[k] === undefined) delete m[k]; else m[k] = had[k]; }); refresh(); }}]});
+  });
+  syncKey(); drawTap();
+  if(saved && saved.id && /^[A-Za-z0-9_-]{11}$/.test(saved.id)){
+    $(".ytUrl").value = "https://youtu.be/" + saved.id;
+    if(Array.isArray(saved.marks) && saved.marks.length){ marks = saved.marks.map(x=> ({label:String(x.label), color:x.color || null, t:typeof x.t === "number" ? x.t : null})); src = "saved"; }
+    setVideo(saved.id);
+  }
+  draw();
+  if(!sg0.name) $(".ytQ").focus();
 }
 /* 곡 나누기 · 합치기: 곡은 연속된 페이지 묶음이라 색을 바꿔 경계를 만든다 */
 function splitSongAt(sg, pageIdx){
@@ -7479,7 +7821,7 @@ function renderContiBody(){
   const p = document.getElementById("contiPanel"); if(!p) return;
   const body = p.querySelector(".contiBody"), songs = computeContiSongs();
   const keep = body.scrollTop;
-  p.querySelector(".slCount").textContent = `${songs.length}곡 · ${state.sheets.length}페이지`;
+  p.querySelector(".slCount").textContent = (n=> `${songs.length - n}곡${n ? " · 멘트 " + n : ""} · ${state.sheets.length}페이지`)(songs.filter(isMemoSong).length);
   p.querySelector("#slEditBtn").textContent = contiEdit ? "완료" : "콘티 편집"; p.querySelector("#slEditBtn").classList.toggle("on", contiEdit);
   p.classList.toggle("editing", contiEdit);
   { const l = p.querySelector("#slMiniLbl"); if(l){ const cs = songs.find(x=> x.pages.includes(state.currentIndex)); l.textContent = (songLabel(cs) || "콘티") + " ▾"; } }
@@ -7490,9 +7832,10 @@ function renderContiBody(){
     const isNext = idx > 0 && songs[idx - 1].pages.includes(state.currentIndex);
     const card = document.createElement("div"); card.className = "slCard" + (cur ? " cur" : "") + (isNext ? " isNext" : "") + (!contiEdit && !cur && !isNext ? " compact" : ""); card.style.setProperty("--sc", sg.color || "var(--border)");
     const noStr = String(sg.no).padStart(2, "0");
+    const memoSong = isMemoSong(sg);
     if(!contiEdit){
-      const keyHtml = sg.keyInfo ? `<div class="slKey"><span>${escapeHtml(sg.keyInfo.from)}</span>${sg.keyInfo.to ? `<em>➔</em><span class="to">${escapeHtml(sg.keyInfo.to)} ${sg.keyInfo.dir > 0 ? "▲" : "▼"}</span>` : ""}${sg.keyInfo.detected ? `<small>자동</small>` : ""}</div>` : `<div class="slKey dim">Key —</div>`;
-      card.innerHTML = `<div class="slTop"><span class="slHandle" title="끌어서 순서 바꾸기">⠿</span><span class="slNo">${noStr}</span>${cur ? `<span class="slNow">NOW PLAYING</span>` : ""}<span class="slTitle">${escapeHtml(sg.name || "곡 " + sg.no)}</span><span class="slRange">p.${sg.pages[0] + 1}${sg.pages.length > 1 ? "–" + (sg.pages[sg.pages.length - 1] + 1) : ""}</span><button type="button" class="slMore" title="악보 바꾸기 · 순서 · 제목 · 삭제" aria-label="곡 메뉴">⋯</button></div>${keyHtml}<div class="slBpm ${sg.bpm ? "" : "dim"}">${escapeHtml(sg.bpm ? meterText(sg) : (sg.num || state.beatsPerBar) + "/" + (sg.den || state.beatUnit) + " · BPM —")}</div>`;
+      const keyHtml = memoSong ? "" : sg.keyInfo ? `<div class="slKey"><span>${escapeHtml(sg.keyInfo.from)}</span>${sg.keyInfo.to ? `<em>➔</em><span class="to">${escapeHtml(sg.keyInfo.to)} ${sg.keyInfo.dir > 0 ? "▲" : "▼"}</span>` : ""}${sg.keyInfo.detected ? `<small>자동</small>` : ""}</div>` : `<div class="slKey dim">Key —</div>`;
+      card.innerHTML = `<div class="slTop"><span class="slHandle" title="끌어서 순서 바꾸기">⠿</span><span class="slNo">${noStr}</span>${cur ? `<span class="slNow">NOW PLAYING</span>` : ""}<span class="slTitle">${escapeHtml(sg.name || "곡 " + sg.no)}</span><span class="slRange">p.${sg.pages[0] + 1}${sg.pages.length > 1 ? "–" + (sg.pages[sg.pages.length - 1] + 1) : ""}</span><button type="button" class="slMore" title="악보 바꾸기 · 순서 · 제목 · 삭제" aria-label="곡 메뉴">⋯</button></div>${keyHtml}${memoSong ? `<div class="slMemo">${escapeHtml(state.sheets[sg.pages[0]].memo.text.trim().slice(0, 120) || "멘트 페이지")}</div>` : `<div class="slBpm ${sg.bpm ? "" : "dim"}">${escapeHtml(sg.bpm ? meterText(sg) : (sg.num || state.beatsPerBar) + "/" + (sg.den || state.beatUnit) + " · BPM —")}</div>`}`;
       const fl = document.createElement("div"); fl.className = "slForm";
       if(sg.form.length){
         sg.form.forEach((f, i)=>{
@@ -7529,7 +7872,9 @@ function renderContiBody(){
         const rb = document.createElement("button"); rb.type = "button"; rb.className = "slReplace"; rb.title = "이 곡의 악보만 보관함 · 붙여넣기 · 파일 · 구글 이미지에서 다른 악보로 바꾸기";
         rb.innerHTML = ssIcon("image") + `악보 바꾸기 <small>${sg.pages.length}쪽</small>`; rb.addEventListener("click", ()=> openReplaceSong(computeContiSongs()[idx] || sg));
         const sv = document.createElement("button"); sv.type = "button"; sv.className = "slReplace"; sv.innerHTML = ssIcon("library") + "보관함에 저장"; sv.addEventListener("click", ()=>{ const g = computeContiSongs()[idx]; if(g) saveSongFromConti(g); });
-        rr.append(rb, sv); card.appendChild(rr); }
+        if(memoSong){ const mb = document.createElement("button"); mb.type = "button"; mb.className = "slReplace"; mb.innerHTML = ssIcon("memo") + "멘트 고치기"; mb.addEventListener("click", ()=> openMemoEditor(state.sheets[sg.pages[0]])); rr.append(mb, sv); }
+        else rr.append(rb, sv);
+        card.appendChild(rr); }
       const r1 = document.createElement("div"); r1.className = "slRow";
       r1.innerHTML = `<label>Key<input class="slInp" data-f="key" type="text" placeholder="${sg.keyInfo ? escapeHtml(sg.keyInfo.shortFrom) + " (자동)" : "G"}" value="${escapeHtml(sg.meta.key || "")}"></label>
         <label>전조<span class="slStep"><button type="button" data-d="-1">−</button><b>${sg.t > 0 ? "+" : ""}${sg.t}</b><button type="button" data-d="1">＋</button></span></label>
@@ -7568,6 +7913,7 @@ function renderContiBody(){
         if(label) saveForm(curForm.concat([{label, color}])); else add.value = "";
       });
       fe.appendChild(add);
+      { const yb = document.createElement("button"); yb.type = "button"; yb.className = "slMini"; yb.innerHTML = ssIcon("search") + "유튜브에서"; yb.title = "제목으로 유튜브를 찾아 송폼 채우기"; yb.addEventListener("click", ()=> openYtForm(computeContiSongs()[idx] || sg)); fe.appendChild(yb); }
       if(sg.customForm){ const rs = document.createElement("button"); rs.type = "button"; rs.className = "slMini"; rs.innerHTML = ssIcon("undo") + "악보에서"; rs.title = "악보의 송폼 마커 순서로 되돌리기"; rs.addEventListener("click", ()=>{ delete metaEdit(sg).form; scheduleSave(); renderContiBody(); updateSongHL(); }); fe.appendChild(rs); }
       card.appendChild(fe);
       const nt = document.createElement("textarea"); nt.className = "slInp slNoteInp"; nt.rows = 2; nt.placeholder = "곡 연결 메모 (예: 마지막 후렴 후 드럼 빌드업하며 A키로 전조)"; nt.value = sg.note;
@@ -7635,12 +7981,13 @@ function openConti(){
   const p = document.createElement("div");
   p.id = "contiPanel"; p.className = "contiPanel setlistDrawer";
   if(isNarrow() && (state.leftPanelOpen || state.rightPanelOpen)){ state.leftPanelOpen = false; state.rightPanelOpen = false; applyPanelUI(); }   // 좁은 화면: 한 번에 하나만
-  p.innerHTML = `<div class="slHead"><b>콘티</b><span class="slCount"></span><span class="slMiniLbl" id="slMiniLbl"></span><button type="button" id="slEditBtn" class="slEdit">콘티 편집</button><button type="button" class="icon slFold" id="slFold" title="접기 / 펼치기">—</button><button type="button" class="icon" id="slClose" title="닫기">✕</button></div><div class="contiBody"></div><button type="button" id="slLib" class="slLibBtn" title="저장해 둔 악보를 검색해 콘티에 바로 붙여요 · 콘티 텍스트로 한 번에 만들기">${ssIcon("library")}보관함에서 곡 꺼내기</button><div class="slFoot"><button type="button" id="slAddSong" class="slAddSong">＋ 악보로 추가</button><button type="button" id="slNewSong" class="slAddSong">＋ 곡 직접 추가</button></div><button type="button" id="slSplitAuto" class="slAddSong slOcr" title="모든 페이지의 맨 위 제목을 읽어, 다른 제목이 나오는 페이지에서 곡을 자동으로 나눠요">✂ 곡 자동 나누기</button><button type="button" id="slOcr" class="slAddSong slOcr" title="스캔 · 사진 악보의 맨 위 제목을 글자 인식으로 읽어 곡 제목을 채워요">${ssIcon("search")}악보에서 제목 인식</button>`;
+  p.innerHTML = `<div class="slHead"><b>콘티</b><span class="slCount"></span><span class="slMiniLbl" id="slMiniLbl"></span><button type="button" id="slEditBtn" class="slEdit">콘티 편집</button><button type="button" class="icon slFold" id="slFold" title="접기 / 펼치기">—</button><button type="button" class="icon" id="slClose" title="닫기">✕</button></div><div class="contiBody"></div><button type="button" id="slLib" class="slLibBtn" title="저장해 둔 악보를 검색해 콘티에 바로 붙여요 · 콘티 텍스트로 한 번에 만들기">${ssIcon("library")}보관함에서 곡 꺼내기</button><div class="slFoot"><button type="button" id="slAddSong" class="slAddSong">＋ 악보로 추가</button><button type="button" id="slNewSong" class="slAddSong">＋ 곡 직접 추가</button></div><button type="button" id="slAddMemo" class="slAddSong slOcr" title="간증 · 말씀 · 멘트를 적는 빈 페이지나 오선지를 지금 곡 다음에 넣어요">${ssIcon("memo")}멘트 페이지 추가</button><button type="button" id="slSplitAuto" class="slAddSong slOcr" title="모든 페이지의 맨 위 제목을 읽어, 다른 제목이 나오는 페이지에서 곡을 자동으로 나눠요">✂ 곡 자동 나누기</button><button type="button" id="slOcr" class="slAddSong slOcr" title="스캔 · 사진 악보의 맨 위 제목을 글자 인식으로 읽어 곡 제목을 채워요">${ssIcon("search")}악보에서 제목 인식</button>`;
   const host = document.querySelector(".app-layout"), mainEl = document.querySelector("main.sheet-panel");
   host.insertBefore(p, mainEl);                                      // 레이아웃 안에 끼워 넣어 악보 영역을 옆으로 민다 (Push)
   p.querySelector("#slClose").addEventListener("click", closeConti);
   p.querySelector("#slEditBtn").addEventListener("click", ()=>{ contiEdit = !contiEdit; renderContiBody(); });
   p.querySelector("#slNewSong").addEventListener("click", ()=> openSongForm(p));
+  p.querySelector("#slAddMemo").addEventListener("click", ()=> openMemoEditor(null));
   p.querySelector("#slOcr").addEventListener("click", ()=> ocrSongTitles());
   p.querySelector("#slSplitAuto").addEventListener("click", ()=> autoSplitSongs());
   p.querySelector("#slLib").addEventListener("click", ()=> openSongLib());
@@ -7655,6 +8002,416 @@ document.getElementById("focusSongLbl").addEventListener("click", (e)=>{ e.stopP
 document.getElementById("contiBtn").addEventListener("click", (e)=>{ e.stopPropagation(); openConti(); });
 document.getElementById("setlistBtn").addEventListener("click", (e)=>{ e.stopPropagation(); openConti(); });
 document.addEventListener("keydown", (e)=>{ if(e.key === "Escape" && document.getElementById("contiPanel") && !document.querySelector(".ctOv")){ closeConti(); e.stopPropagation(); } }, true);
+
+/* ---------- 멘트 페이지 (간증 · 말씀 · 멘트용 글 페이지) ----------
+ * 악보 없이 글만 적는 빈 종이 또는 오선지. 글은 페이지 이미지로 그려 넣으므로 필기 · 두 쪽 보기 · 내보내기 · 보관함이 악보와 똑같이 동작하고,
+ * 원래 글은 sheet.memo 에 남아 언제든 다시 고칠 수 있다: {gid, part, style:"blank"|"staff", title, text, size}
+ * 한 장이 넘는 글은 같은 gid 의 다음 장으로 이어진다 (모든 장이 전체 글을 갖는다). */
+const MEMO_W = 1400, MEMO_H = 1980, MEMO_X = 120, MEMO_FONT = "'Noto Sans KR','Apple SD Gothic Neo',sans-serif";
+const MEMO_SIZES = [36, 42, 48, 56, 64, 76, 90], MEMO_STAFF_GAP = 15, MEMO_STAFF_PITCH = 182, MEMO_DRAFT_KEY = "mls-memo-draft";
+const memoFontPx = (m)=> m.style === "staff" ? Math.min(m.size, 64) : m.size;
+const memoTop = (m, part)=> part === 0 && m.title ? 250 : 130;
+const memoLineH = (m)=> m.style === "staff" ? MEMO_STAFF_PITCH : Math.round(m.size * 1.65);
+const memoCap = (m, part)=> Math.floor((MEMO_H - 90 - memoTop(m, part)) / memoLineH(m));
+function memoWrap(g, text, width){                       // 띄어쓰기에서 줄을 바꾸고, 한 낱말이 너무 길면 글자 단위로
+  const out = [];
+  text.split("\n").forEach(par=>{
+    let line = "";
+    (par.match(/\s+|\S+/g) || []).forEach(w=>{
+      if(g.measureText(line + w).width <= width){ line += w; return; }
+      if(/^\s+$/.test(w)) return;                        // 줄 끝 공백은 버린다
+      if(line.trim()){ out.push(line); line = ""; }
+      for(const ch of w){ if(line && g.measureText(line + ch).width > width){ out.push(line); line = ""; } line += ch; }
+    });
+    out.push(line);
+  });
+  return out;
+}
+function memoPagesOf(m){                                 // 글 → 장마다 그릴 줄 묶음 (적어도 한 장)
+  const g = document.createElement("canvas").getContext("2d"); g.font = `500 ${memoFontPx(m)}px ${MEMO_FONT}`;
+  const lines = memoWrap(g, m.text.replace(/\r/g, "").replace(/\s+$/, ""), MEMO_W - MEMO_X * 2), pages = [];
+  do { pages.push(lines.splice(0, memoCap(m, pages.length))); } while(lines.length);
+  return pages;
+}
+function drawMemoPage(m, lines, part, k){
+  const c = document.createElement("canvas"); c.width = Math.round(MEMO_W * k); c.height = Math.round(MEMO_H * k);
+  const g = c.getContext("2d"); g.scale(k, k);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, MEMO_W, MEMO_H);
+  const top = memoTop(m, part), lh = memoLineH(m), fs = memoFontPx(m);
+  if(part === 0 && m.title){ g.fillStyle = "#111"; g.font = `700 68px ${MEMO_FONT}`; g.textBaseline = "alphabetic"; g.fillText(m.title, MEMO_X, 170, MEMO_W - MEMO_X * 2); }
+  if(m.style === "staff"){
+    g.fillStyle = "#555";
+    for(let s = 0; s < memoCap(m, part); s++) for(let i = 0; i < 5; i++) g.fillRect(MEMO_X - 40, top + s * lh + i * MEMO_STAFF_GAP, MEMO_W - (MEMO_X - 40) * 2, 2);
+  }
+  g.fillStyle = "#1b1916"; g.font = `500 ${fs}px ${MEMO_FONT}`; g.textBaseline = "middle";
+  // 오선지에서는 글이 오선 사이 빈 줄에 놓인다
+  const off = m.style === "staff" ? (MEMO_STAFF_GAP * 4 + lh) / 2 : lh / 2;
+  lines.forEach((l, i)=> g.fillText(l, MEMO_X, top + i * lh + off));
+  return c;
+}
+async function memoFontsReady(m){
+  try{ await Promise.race([Promise.all([document.fonts.load(`500 48px ${MEMO_FONT}`, m.text || "가"), document.fonts.load(`700 68px ${MEMO_FONT}`, m.title || "가")]), sleepMs(3000)]); }catch(e){}
+}
+const memoName = (m)=> m.title || "멘트";
+const isMemoSong = (sg)=> sg.pages.every(i=> state.sheets[i] && state.sheets[i].memo);
+/* 저장: 새 글이면 끼워 넣고, 고친 글이면 그 자리의 장만 새 것으로 바꾼다.
+ * 장을 고치지 않고 새 객체로 갈아 끼워서 ⌘Z(페이지 되돌리기)로 이전 글이 그대로 돌아온다. */
+async function commitMemo(m, where, opts){                  // opts.quiet: 말로 받아쓰는 중 (알림 없이, 펜슬을 뗀 뒤에)
+  opts = opts || {};
+  await memoFontsReady(m);
+  const parts = memoPagesOf(m), made = [];
+  for(let p = 0; p < parts.length; p++){
+    const blob = await new Promise(r=> drawMemoPage(m, parts[p], p, 1).toBlob(r, "image/png"));
+    if(!blob) throw new Error("memo-render");
+    made.push({id:uid(), kind:"image", blob, dirtyImage:true, _cloudImageCache:null, memo:Object.assign({}, m, {part:p})});
+  }
+  if(opts.quiet) while(!document.hidden && strokeInProgress) await sleepMs(80);
+  const before = pageSnap(), old = state.sheets.filter(s=> s.memo && s.memo.gid === m.gid).sort((a, b)=> a.memo.part - b.memo.part);
+  let next = state.sheets.slice();
+  if(old.length){
+    const oldName = memoName(old[0].memo), used = new Set();
+    let last = null;
+    made.forEach((sh, p)=>{
+      const o = old.find(x=> x.memo.part === p) || (p === 0 ? old[0] : null);
+      if(o){ used.add(o); made[p] = Object.assign({}, o, sh); if(o.songName === oldName) made[p].songName = memoName(m); next[next.indexOf(o)] = made[p]; }
+      else { made[p] = Object.assign({annotations:[], markers:[], textBoxes:[], songColor:last.songColor || null, songName:null}, sh); next.splice(next.indexOf(last) + 1, 0, made[p]); }
+      last = made[p];
+    });
+    next = next.filter(s=> !old.includes(s) || used.has(s));
+  } else {
+    const cur = state.sheets[state.currentIndex], inSong = where === "page" && cur, sg = currentSong();
+    const at = !cur ? 0 : inSong ? state.currentIndex + 1 : sg.pages[sg.pages.length - 1] + 1;
+    const prevCol = cur ? cur.songColor || null : null, nextCol = (state.sheets[at] || {}).songColor || null, taken = new Set(state.sheets.map(s=> s.songColor));
+    const col = inSong ? prevCol : SONG_COLORS.find(c=> !taken.has(c)) || nextSongColor(prevCol, nextCol);
+    made.forEach((sh, p)=>{ Object.assign(sh, {annotations:[], markers:[], textBoxes:[], songColor:col, songName:!inSong && p === 0 ? memoName(m) : null}); });
+    next.splice(at, 0, ...made);
+  }
+  if(!opts.quiet) pushPageUndo(old.length ? "멘트 고치기" : "멘트 페이지 추가", before);
+  else if(opts.label) pushPageUndo(opts.label, before);
+  const keep = state.sheets[state.currentIndex];
+  state.sheets = next;
+  const ki = old.length && keep.memo && keep.memo.gid === m.gid ? next.indexOf(made[Math.min(keep.memo.part, made.length - 1)]) : old.length ? next.indexOf(keep) : next.indexOf(made[0]);
+  if(opts.quiet){
+    const here = !!(keep.memo && keep.memo.gid === m.gid), img = document.querySelector("#sheetStage > img");
+    state.currentIndex = Math.max(0, here && keep.memo.part === old.length - 1 ? next.indexOf(made[made.length - 1]) : ki);   // 다음 장으로 넘어가면 따라간다
+    if(here && img && made.length === old.length && next[state.currentIndex].memo.part === keep.memo.part){                  // 같은 장이면 그림만 바꿔 깜빡이지 않게
+      const url = URL.createObjectURL(next[state.currentIndex].blob); objectUrls.push(url); img.src = url; renderPageStrip();
+    } else renderSheet();
+    scheduleSave();
+    if(document.getElementById("contiPanel")) renderContiBody();
+    return;
+  }
+  state.currentIndex = Math.max(0, ki);
+  renderSheet(); scheduleSave();
+  if(document.getElementById("contiPanel")) renderContiBody();
+  showToast((old.length ? "멘트를 고쳤어요" : "멘트 페이지를 넣었어요") + (made.length > 1 ? ` (${made.length}쪽)` : ""), {ms:4000, actions:[{label:"되돌리기", fn:undoPageOp}]});
+}
+function openMemoEditor(sheet){
+  if(document.getElementById("memoOv")) return;
+  const editing = !!(sheet && sheet.memo), gid = editing ? sheet.memo.gid : "new";
+  let m = editing ? Object.assign({}, sheet.memo) : {gid:uid(), style:"blank", title:"", text:"", size:48};
+  let where = "song", draft = null;
+  try{ draft = JSON.parse(localStorage.getItem(MEMO_DRAFT_KEY) || "null"); }catch(e){}
+  const restored = !!(draft && draft.gid === gid);
+  const orig = JSON.stringify([m.style, m.title, m.text, m.size]);
+  if(restored) ["style", "title", "text", "size"].forEach(k=>{ if(draft[k] != null) m[k] = draft[k]; });
+  const dirty = ()=> JSON.stringify([m.style, m.title, m.text, m.size]) !== orig;
+  const ov = document.createElement("div");
+  ov.id = "memoOv"; ov.className = "libraryOverlay ctOv"; ov.style.cssText = "justify-content:center; align-items:center; z-index:90;";
+  ov.innerHTML = `<div class="ctBox memoBox">
+    <div class="ctHead"><b>${ssIcon("memo")}${editing ? "멘트 고치기" : "멘트 페이지 만들기"}</b><button type="button" class="icon memoX" title="닫기" aria-label="닫기">✕</button></div>
+    <div class="memoOpts">
+      <div class="memoSeg" role="group" aria-label="종이"><button type="button" data-style="blank">빈 페이지</button><button type="button" data-style="staff">오선지</button></div>
+      <div class="memoSeg" role="group" aria-label="글자 크기"><button type="button" data-size="-1" aria-label="글자 작게">가−</button><button type="button" data-size="1" aria-label="글자 크게">가＋</button></div>
+      <div class="memoSeg"><button type="button" data-talk="editor"></button></div>
+      ${!editing && state.sheets.length ? `<div class="memoSeg" role="group" aria-label="넣을 자리"><button type="button" data-where="song" title="지금 곡이 끝난 다음에 콘티의 한 순서로 넣어요">이 곡 다음에</button><button type="button" data-where="page" title="지금 곡 안에서, 보고 있는 페이지 바로 다음에 넣어요">이 페이지 다음에</button></div>` : ""}
+    </div>
+    <div class="memoMain">
+      <div class="memoWrite"><input type="text" class="stInput memoTitle" placeholder="제목 (예: 간증, 말씀 · 시편 23편)" autocomplete="off"><textarea class="ctText memoText" placeholder="멘트, 간증, 말씀을 적으세요. 비워 두면 빈 종이가 만들어져요."></textarea></div>
+      <div class="memoPrev" aria-label="미리보기"></div>
+    </div>
+    <div class="ctRow"><span class="ctHint memoInfo" style="flex:1"></span><button type="button" class="memoCancel">취소</button><button type="button" class="primary memoOk">${editing ? "저장" : "페이지 넣기"}</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const q = (s)=> ov.querySelector(s), ti = q(".memoTitle"), ta = q(".memoText"), prev = q(".memoPrev");
+  ti.value = m.title; ta.value = m.text;
+  const dropDraft = ()=>{ try{ localStorage.removeItem(MEMO_DRAFT_KEY); }catch(e){} };
+  let closed = false, timer = 0;
+  const close = ()=>{ closed = true; clearTimeout(timer); dropDraft(); ov.remove(); };
+  const ask = ()=>{ talkCut(); if(!dirty() || confirm("적은 내용을 저장하지 않고 닫을까요?")) close(); };
+  const draw = ()=>{
+    if(closed) return;
+    const pages = memoPagesOf(m), top = prev.scrollTop;
+    prev.replaceChildren(...pages.map((l, i)=>{
+      const c = drawMemoPage(m, l, i, 0.5), o = editing && state.sheets.find(s=> s.memo && s.memo.gid === gid && s.memo.part === i);
+      if(o && (o.annotations || []).length) paintStrokes(o.annotations, c.getContext("2d"), MEMO_W, MEMO_H, (k)=> !layerPrefs.hide[k]);   // 펜슬로 쓴 것도 같이 보인다
+      return c; })); prev.scrollTop = top;
+    q(".memoInfo").textContent = `${pages.length}쪽${pages.length > 1 ? " · 긴 글은 다음 쪽으로 이어져요" : ""}`;
+    if(dirty()) try{ localStorage.setItem(MEMO_DRAFT_KEY, JSON.stringify(Object.assign({}, m, {gid}))); }catch(e){}
+  };
+  const later = ()=>{ clearTimeout(timer); timer = setTimeout(draw, 150); };
+  const sync = ()=>{
+    ov.querySelectorAll("[data-style]").forEach(b=>{ const on = b.dataset.style === m.style; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    ov.querySelectorAll("[data-where]").forEach(b=>{ const on = b.dataset.where === where; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const max = m.style === "staff" ? MEMO_SIZES.indexOf(64) : MEMO_SIZES.length - 1, i = MEMO_SIZES.indexOf(m.size);
+    q('[data-size="-1"]').disabled = i <= 0; q('[data-size="1"]').disabled = i >= max;
+    draw();
+  };
+  ov.querySelectorAll("[data-style]").forEach(b=> b.addEventListener("click", ()=>{ m.style = b.dataset.style; if(m.style === "staff") m.size = Math.min(m.size, 64); sync(); }));
+  ov.querySelectorAll("[data-where]").forEach(b=> b.addEventListener("click", ()=>{ where = b.dataset.where; sync(); }));
+  ov.querySelectorAll("[data-size]").forEach(b=> b.addEventListener("click", ()=>{ const i = MEMO_SIZES.indexOf(m.size) + (+b.dataset.size); if(MEMO_SIZES[i]) m.size = MEMO_SIZES[i]; sync(); }));
+  ti.addEventListener("input", ()=>{ m.title = ti.value.trim(); later(); });
+  ta.addEventListener("input", ()=>{ m.text = ta.value; later(); });
+  const say = memoEditorSink(ta, q(".memoWrite"));
+  q("[data-talk]").addEventListener("click", ()=>{ if(talk) talkStop(); else talkStart(say); });
+  syncTalkButtons();
+  ti.addEventListener("keydown", (e)=>{ if(enterKey(e)){ e.preventDefault(); ta.focus(); } });
+  let busy = false;
+  const ok = async ()=>{
+    if(busy) return; talkCut(); busy = true; q(".memoOk").disabled = true;
+    m.title = ti.value.trim(); m.text = ta.value;
+    try{ if(!editing || dirty()) await commitMemo(m, where); close(); }
+    catch(err){ console.error("memo", err); busy = false; q(".memoOk").disabled = false; showToast("페이지를 만들지 못했어요. 적은 글은 그대로 있으니 다시 눌러 주세요", {ms:5000}); }
+  };
+  q(".memoOk").addEventListener("click", ok); q(".memoCancel").addEventListener("click", ask); q(".memoX").addEventListener("click", ask);
+  ov.addEventListener("keydown", (e)=>{ if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing){ e.preventDefault(); ok(); } });
+  ctOvKeys(ov, ask);
+  sync(); memoFontsReady(m).then(draw);
+  if(restored) showToast("쓰다 만 멘트를 이어서 불러왔어요", {ms:2500});
+  (editing ? ta : ti).focus();                            // 누른 동작 안에서 바로 포커스해야 아이패드 키보드가 올라온다
+}
+/* ---------- 말로 받아쓰기 (멘트 페이지) ----------
+ * 브라우저의 음성 인식(Safari 는 Siri 엔진)을 쓴다. 듣는 중인 말은 아래 띠에 바로 보이고, 한 마디가 끝나면 글로 들어간다.
+ * iPadOS 27 에는 한 번 끊은 뒤로 소리를 못 받는 오류가 있다(WebKit 321436). 그래서 아이패드에서는
+ *  - continuous 를 쓰지 않고, 되도록 stop()/abort() 로 끊지 않고 말이 끝나 저절로 끝나게 둔다.
+ *  - 10초 동안 아무 글도 안 나오면 키보드 마이크로 이어 쓰는 단추를 보여 준다. */
+const TALK_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const TALK_HINT_MS = 10000, TALK_IDLE_MS = 60000;
+let talk = null, talkTail = null;                       // talk: 지금 받아쓰기 · talkTail: 화면에서는 끝났고 저절로 끝나기를 기다리는 인식기
+const talkEngine = ()=> window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const TALK_ERR = {
+  "not-allowed": "마이크나 음성 인식이 허용되지 않았어요. 설정에서 마이크와 Siri 를 켜 주세요",
+  "service-not-allowed": "이 화면에서는 음성 인식을 쓸 수 없어요. 설정에서 Siri 가 켜져 있는지 봐 주세요",
+  "audio-capture": "마이크를 찾지 못했어요",
+  "network": "음성 인식에 인터넷 연결이 필요해요",
+  "language-not-supported": "이 기기의 음성 인식이 한국어를 지원하지 않아요",
+};
+/* sink: {host(띠를 넣을 곳) | null(화면 아래에 띄움), write(말, 줄바꿈?), pending(), flush(), keyboard(), end()} */
+function talkStart(sink){
+  if(talk) talkCut();
+  if(!talkEngine()){ talkToKeyboard(sink, "이 브라우저는 바로 받아쓰기를 지원하지 않아요"); return; }
+  const t = talk = {sink, want:true, ses:null, interim:"", quick:0, nl:false, heardAt:Date.now(), hinted:false};
+  t.el = document.createElement("div"); t.el.className = "talkStrip wait" + (sink.host ? "" : " float"); t.el.setAttribute("role", "status");
+  t.el.innerHTML = `<span class="talkDot"></span><div class="talkText dim">마이크를 켜는 중…</div><button type="button" class="talkNl">줄 바꾸기</button><button type="button" class="talkStop">멈추기</button><div class="talkHint" hidden><span>말해도 글이 안 나오면 키보드의 마이크를 쓰세요.</span><button type="button" class="talkKb">키보드로 받아쓰기</button></div>`;
+  t.el.querySelector(".talkNl").addEventListener("click", ()=>{ t.nl = true; talkFlushInterim(t); talkPaint(); });
+  t.el.querySelector(".talkStop").addEventListener("click", ()=> talkStop());
+  t.el.querySelector(".talkKb").addEventListener("click", ()=>{ talkCut(); sink.keyboard(); showToast("키보드의 마이크를 누르고 말하세요", {ms:5000}); });
+  if(sink.host) sink.host.appendChild(t.el);
+  else {
+    document.body.appendChild(t.el);
+    const dock = document.getElementById("metroDock"), r = dock && dock.getBoundingClientRect();   // 레슨 화면의 메트로놈 막대를 가리지 않게 그 위에
+    if(r && r.height && r.top > window.innerHeight / 2) t.el.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px";
+  }
+  t.tick = setInterval(()=> talkTick(t), 1000);
+  if(talkTail){ const old = talkTail; talkTail = null; try{ old.abort(); }catch(e){} t.timer = setTimeout(()=> talkOpen(t), 350); }
+  else talkOpen(t);
+  talkPaint(); syncTalkButtons();
+}
+function talkOpen(t){
+  if(talk !== t || !t.want) return;
+  const rec = new (talkEngine())(), ses = t.ses = {rec, taken:0, interim:"", skip:"", at:Date.now(), heard:false, err:""};
+  rec.lang = "ko-KR"; rec.interimResults = true; rec.continuous = !TALK_IOS; rec.maxAlternatives = 1;
+  rec.onstart = ()=>{ if(t.ses === ses){ ses.at = Date.now(); t.live = true; talkPaint(); } };
+  rec.onresult = (e)=>{
+    if(t.ses !== ses) return;
+    let mid = "";
+    for(let i = ses.taken; i < e.results.length; i++){
+      const r = e.results[i], tx = r[0] ? r[0].transcript : "";
+      if(r.isFinal){ ses.taken = i + 1; mid = ""; talkWrite(t, talkRest(ses, tx)); ses.skip = ""; }
+      else mid += tx;
+    }
+    ses.interim = talkRest(ses, mid); ses.raw = mid; ses.heard = true; t.heardAt = Date.now(); t.quick = 0; t.hinted = false;
+    talkPaint();
+  };
+  rec.onerror = (e)=>{ ses.err = e.error || "unknown"; };
+  rec.onend = ()=>{ if(talkTail === rec) talkTail = null; talkOver(t, ses); };
+  try{ rec.start(); }catch(err){ ses.err = ses.err || "start"; setTimeout(()=> talkOver(t, ses), 0); }
+}
+// 줄 바꾸기로 먼저 적어 넣은 앞부분은 같은 말이 확정될 때 두 번 적지 않는다
+function talkRest(ses, tx){
+  if(!ses.skip) return tx.trim();
+  const bare = (s)=> s.replace(/\s+/g, ""), want = bare(ses.skip).length; let n = 0, i = 0;
+  while(i < tx.length && n < want){ if(!/\s/.test(tx[i])) n++; i++; }
+  return tx.slice(i).trim();
+}
+function talkFlushInterim(t){
+  const ses = t.ses; if(!ses || !ses.interim) return;
+  const nl = t.nl; t.nl = false; talkWrite(t, ses.interim); t.nl = nl;
+  ses.skip = ses.raw || ses.skip; ses.interim = "";
+}
+function talkWrite(t, tx){ tx = tx.trim(); if(!tx) return; const nl = t.nl; t.nl = false; t.sink.write(tx, nl); }
+function talkOver(t, ses){
+  if(t.ses !== ses) return;
+  t.ses = null; t.live = false; clearTimeout(t.timer);
+  if(ses.interim){ talkWrite(t, ses.interim); ses.interim = ""; }       // 확정 없이 끝난 말도 버리지 않는다
+  if(!t.want){ talkFinish(t); return; }
+  if(TALK_ERR[ses.err]){ talkFinish(t, TALK_ERR[ses.err]); return; }
+  if(!ses.heard && Date.now() - ses.at < 700 && ++t.quick >= 4){ talkFinish(t, "음성 인식이 바로 꺼져요"); return; }
+  t.timer = setTimeout(()=> talkOpen(t), 250);
+  talkPaint();
+}
+function talkTick(t){
+  if(talk !== t) return;
+  const quiet = Date.now() - t.heardAt;
+  if(t.want && quiet > TALK_IDLE_MS){ talkCut(); showToast("1분 동안 말이 없어 받아쓰기를 껐어요", {ms:4000}); return; }
+  if(t.want && quiet > TALK_HINT_MS && !t.hinted){ t.hinted = true; talkPaint(); }
+}
+// 멈추기: 아이패드에서는 마지막 말이 정리되어 저절로 끝나기를 잠깐 기다린다. 한 번 더 누르면 바로 끈다.
+function talkStop(){
+  const t = talk; if(!t) return;
+  if(!t.want || !t.ses){ talkCut(); return; }
+  t.want = false; clearTimeout(t.timer);
+  if(TALK_IOS) t.timer = setTimeout(()=>{ if(talk === t) talkCut(); }, 5000);
+  else { try{ t.ses.rec.stop(); }catch(e){} t.timer = setTimeout(()=>{ if(talk === t) talkCut(); }, 2000); }
+  talkPaint(); syncTalkButtons();
+}
+// 바로 끝내기: 들은 데까지 적고 화면에서 걷는다
+function talkCut(hard){
+  const t = talk; if(!t){ if(hard && talkTail){ try{ talkTail.abort(); }catch(e){} talkTail = null; } return; }
+  const waited = !t.want, ses = t.ses; t.want = false;
+  if(ses){
+    if(ses.interim){ talkWrite(t, ses.interim); ses.interim = ""; }
+    t.ses = null;
+    if(TALK_IOS && !hard && !waited){ talkTail = ses.rec; setTimeout(()=>{ if(talkTail === ses.rec){ talkTail = null; try{ ses.rec.stop(); }catch(e){} } }, 4000); }
+    else try{ ses.rec.abort(); }catch(e){}
+  }
+  t.sink.flush();
+  talkFinish(t);
+}
+function talkFinish(t, msg){
+  if(talk === t) talk = null;
+  clearInterval(t.tick); clearTimeout(t.timer); t.el.remove();
+  t.sink.flush(); syncTalkButtons();
+  if(msg) talkToKeyboard(t.sink, msg);
+}
+function talkToKeyboard(sink, msg){
+  showToast(msg + ". 키보드의 마이크로는 받아쓸 수 있어요", {ms:9000, actions:[{label:"키보드로 받아쓰기", fn:()=> sink.keyboard()}]});
+}
+function talkPaint(){
+  const t = talk; if(!t) return;
+  const tx = t.el.querySelector(".talkText"), now = [t.sink.pending(), t.ses ? t.ses.interim : ""].filter(Boolean).join(" ");
+  if(t.live) t.began = true;
+  tx.textContent = now || (!t.want ? "마지막 말을 정리하는 중…" : t.began ? "듣고 있어요. 말하세요" : "마이크를 켜는 중…");
+  tx.classList.toggle("dim", !now); tx.scrollTop = tx.scrollHeight;
+  t.el.classList.toggle("wait", !t.began || !t.want);
+  t.el.querySelector(".talkStop").textContent = t.want ? "멈추기" : "바로 끄기";
+  t.el.querySelector(".talkNl").hidden = !t.want;
+  t.el.querySelector(".talkHint").hidden = !t.hinted || !t.want;
+}
+function syncTalkButtons(){
+  document.querySelectorAll("[data-talk]").forEach(b=>{
+    const on = !!talk && (talk.sink.kind === b.dataset.talk);
+    b.classList.toggle("talking", on); b.setAttribute("aria-pressed", on); b.title = on ? "받아쓰기 멈추기" : "말하면 바로 글로 받아 적어요";
+    b.innerHTML = ssIcon("mic") + `<span>${on ? "멈추기" : "말하기"}</span>`;
+  });
+  document.querySelectorAll(".memoBar [data-pen]").forEach(b=>{ const on = currentTool === "pen"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) talkCut(true); });
+window.addEventListener("pagehide", ()=> talkCut(true));
+
+/* 글 창에서: 커서 자리에 적는다. 한글을 조합하는 중이거나 막 입력한 직후에는 기다렸다가 넣는다. */
+function memoEditorSink(ta, host){
+  let queue = [], typedAt = 0, composing = false, mine = false, timer = 0;
+  ta.addEventListener("compositionstart", ()=>{ composing = true; });
+  ta.addEventListener("compositionend", ()=>{ composing = false; typedAt = Date.now(); });
+  ta.addEventListener("input", ()=>{ if(!mine) typedAt = Date.now(); });
+  const put = ()=>{
+    clearTimeout(timer); timer = 0;
+    if(!queue.length) return;
+    queue.splice(0).forEach(q=>{
+      const v = ta.value, at = ta.selectionEnd == null ? v.length : ta.selectionEnd, a = v.slice(0, at), b = v.slice(at);
+      const s = (q.nl && a ? "\n" : a && !/\s$/.test(a) ? " " : "") + q.tx + (b && !/^[\s.,!?…)\]]/.test(b) ? " " : "");
+      ta.setRangeText(s, at, at, "end");
+    });
+    mine = true; ta.dispatchEvent(new Event("input", {bubbles:true})); mine = false;
+    if(ta.selectionEnd === ta.value.length) ta.scrollTop = ta.scrollHeight;
+    talkPaint();
+  };
+  const soon = ()=>{ if(composing || Date.now() - typedAt < 900){ clearTimeout(timer); timer = setTimeout(soon, 250); } else put(); };
+  return {kind:"editor", host, write:(tx, nl)=>{ queue.push({tx, nl}); soon(); }, pending:()=> queue.map(q=> q.tx).join(" "), flush:put, keyboard:()=>{ ta.focus(); }};
+}
+/* 페이지에서 바로: 글 끝에 이어 적는다. 펜슬로 쓰는 동안에는 기다렸다가, 손을 떼면 넣는다. */
+function memoInkBottom(sh){                              // 이 장에서 실제로 보이는 필기의 맨 아래 (없으면 0)
+  if(!sh || !(sh.annotations || []).some(s=> s.mode !== "erase")) return 0;
+  const c = document.createElement("canvas"); c.width = MEMO_W; c.height = MEMO_H;
+  const g = c.getContext("2d"); paintStrokes(sh.annotations, g, MEMO_W, MEMO_H, ()=> true);
+  const d = g.getImageData(0, 0, MEMO_W, MEMO_H).data;
+  for(let y = MEMO_H - 1; y >= 0; y--) for(let x = 0; x < MEMO_W; x += 2) if(d[(y * MEMO_W + x) * 4 + 3] > 40) return y + 1;
+  return 0;
+}
+function memoAppend(m, sheets, tx, nl){                  // 글 아래에 필기가 있으면 겹치지 않게 그 밑에서 이어 적는다
+  const base = m.text.replace(/\r/g, "").replace(/\s+$/, ""), pages = memoPagesOf(Object.assign({}, m, {text:base})), part = pages.length - 1, n = pages[part].length;
+  const top = memoTop(m, part), lh = memoLineH(m), ink = memoInkBottom(sheets.find(s=> s.memo.part === part));
+  let lead = !base ? "" : nl ? "\n" : " ";
+  if(ink > top + (base ? n : 0) * lh + lh * 0.35){
+    const row = Math.min(memoCap(m, part), Math.ceil((ink - top) / lh - 0.2));
+    lead = "\n".repeat(Math.max(base ? 1 : 0, row - (n - 1)));
+  }
+  return base + lead + tx;
+}
+const memoSheetsOf = (gid)=> state.sheets.filter(s=> s.memo && s.memo.gid === gid).sort((a, b)=> a.memo.part - b.memo.part);
+function memoPageSink(gid){
+  let queue = [], running = null, undo = null, first = true;
+  const run = async (sink)=>{
+    while(queue.length){
+      while(!document.hidden && (strokeInProgress || penLocked())) await sleepMs(150);
+      const list = memoSheetsOf(gid), take = queue.slice();
+      if(!list.length){ queue = []; showToast("멘트 페이지가 없어져 받아쓰기를 멈췄어요"); if(talk && talk.sink === sink) talkCut(); return; }
+      const m = Object.assign({}, list[0].memo);
+      take.forEach(q=>{ m.text = memoAppend(m, list, q.tx, q.nl); });
+      const fresh = !undo || !pageUndo.includes(undo);
+      try{ await commitMemo(m, "song", {quiet:true, label:fresh ? "말로 적기" : null}); }
+      catch(err){                                        // 그리지 못해도 말은 남긴다 → 글 창을 열면 이어서 나온다
+        console.error("talk", err); queue = [];
+        try{ localStorage.setItem(MEMO_DRAFT_KEY, JSON.stringify(m)); }catch(e){}
+        showToast("페이지에 적지 못했어요. [글자]를 누르면 받아 적은 말이 남아 있어요", {ms:6000}); return;
+      }
+      if(fresh) undo = pageUndo[pageUndo.length - 1];
+      queue.splice(0, take.length); talkPaint();
+      if(document.hidden) flushSaveNow();
+    }
+  };
+  const sink = {kind:"page", gid, host:null,
+    write:(tx, nl)=>{ queue.push({tx, nl:nl || first}); first = false; sink.flush(); talkPaint(); },
+    pending:()=> queue.map(q=> q.tx).join(" "),
+    flush:()=> running || (queue.length ? running = run(sink).finally(()=>{ running = null; }) : Promise.resolve()),
+    keyboard:()=>{ sink.flush().then(()=>{ const s = memoSheetsOf(gid); if(s.length) openMemoEditor(s[s.length - 1]); }); }};
+  return sink;
+}
+function memoBar(){                                      // 멘트 페이지 오른쪽 위: 말하기 · 글자 · 펜슬
+  const bar = document.createElement("div"); bar.className = "memoBar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "쓰는 방법");
+  bar.innerHTML = `<button type="button" data-talk="page"></button><button type="button" class="memoEditBtn" title="키보드로 글을 쓰고 고쳐요">${ssIcon("text")}<span>글자</span></button><button type="button" data-pen title="이 페이지에 펜슬로 써요">${ssIcon("pen")}<span>펜슬</span></button>`;
+  ["pointerdown", "touchstart"].forEach(n=> bar.addEventListener(n, (e)=> e.stopPropagation(), {passive:true}));
+  const on = (q, fn)=> bar.querySelector(q).addEventListener("click", (e)=>{ e.stopPropagation(); const sh = currentSheet(); if(sh && sh.memo) fn(sh); });
+  on("[data-talk]", (sh)=>{ if(talk) talkStop(); else talkStart(memoPageSink(sh.memo.gid)); });
+  on(".memoEditBtn", (sh)=>{
+    const s = talk && talk.sink; if(s) talkCut();
+    if(s && s.pending()) s.keyboard(); else openMemoEditor(sh);      // 방금 한 말이 다 적힌 다음에 연다
+  });
+  on("[data-pen]", ()=>{ if(placingText) setPlacingText(false); if(placingType) setPlacingType(null); setTool("pen"); });
+  return bar;
+}
+(function(){
+  const st = setTool; setTool = function(){ const r = st.apply(this, arguments); syncTalkButtons(); return r; };
+  const sf = setFocusMode; setFocusMode = function(on){ if(on) talkCut(); return sf.apply(this, arguments); };       // 연주 화면에서는 마이크를 켜 두지 않는다
+})();
+// 멘트 페이지를 보고 있으면 오른쪽 위에 [말하기 · 글자 · 펜슬] (연주 화면에서는 숨긴다)
+(function(){ const rs = renderSheet; renderSheet = function(){ const r = rs.apply(this, arguments);
+  const sh = currentSheet(), st = document.getElementById("sheetStage");
+  if(talk && talk.sink.kind === "page" && !(sh && sh.memo && sh.memo.gid === talk.sink.gid)) talkCut();   // 다른 페이지로 가면 마이크를 끈다
+  if(sh && sh.memo && st){ st.appendChild(memoBar()); syncTalkButtons(); }
+  return r; }; })();
+document.getElementById("fmMemo").addEventListener("click", ()=> openMemoEditor(null));
 
 /* ---------- 악보 보관함 (곡 단위) + 콘티 텍스트로 만들기 ----------
  * 곡마다 제목을 붙여 이 기기에 모아 둔다:
@@ -7696,7 +8453,7 @@ async function sheetToLibPage(sh){
   const blob = sh.blob instanceof Blob ? sh.blob : await ensurePageBlob(sh);
   if(!blob) return null;
   const image = await compressBlobForLocalSave(blob);
-  return {image, srcW:localSaveSrcW(blob), annotations:sh.annotations||[], markers:sh.markers||[], textBoxes:sh.textBoxes||[], guides:sh.guides||[], songMeta:sh.songMeta||null, songName:sh.songName||null, chords:sh.chords||null, key:sh.key||null, transpose:sh.transpose||0};
+  return {image, srcW:localSaveSrcW(blob), annotations:sh.annotations||[], markers:sh.markers||[], textBoxes:sh.textBoxes||[], guides:sh.guides||[], songMeta:sh.songMeta||null, songName:sh.songName||null, memo:sh.memo||null, chords:sh.chords||null, key:sh.key||null, transpose:sh.transpose||0};
 }
 async function sheetsToLibPages(sheets){
   const out = [];
@@ -7842,11 +8599,12 @@ async function songLibPagesToSheets(n){
   const out = [];
   for(const p of rec.pages){
     const blob = p.image ? await dataUrlToBlob(p.image) : null; if(!blob) continue;
-    const sh = {id:uid(), kind:"image", blob, dirtyImage:true, annotations:p.annotations||[], markers:p.markers||[], textBoxes:p.textBoxes||[], guides:p.guides||[], songMeta:p.songMeta||null, songColor:null, songName:p.songName||null, chords:p.chords||null, textItems:p.textItems||null, key:p.key||null, transpose:p.transpose||0};
+    const sh = {id:uid(), kind:"image", blob, dirtyImage:true, annotations:p.annotations||[], markers:p.markers||[], textBoxes:p.textBoxes||[], guides:p.guides||[], songMeta:p.songMeta||null, songColor:null, songName:p.songName||null, memo:p.memo||null, chords:p.chords||null, textItems:p.textItems||null, key:p.key||null, transpose:p.transpose||0};
     if(p.srcW) await fitAnnotationsToImage(sh, p.srcW);
     out.push(sh);
   }
   if(out[0]) out[0].songName = rec.title;
+  { const g = {}; out.forEach(s=>{ if(s.memo) s.memo = Object.assign({}, s.memo, {gid: g[s.memo.gid] || (g[s.memo.gid] = uid())}); }); }   // 같은 멘트를 두 번 꺼내도 따로 고쳐지게
   return out;
 }
 // 보관함 곡들을 콘티(지금 악보) 끝에 붙인다. list: [{n, title}]
@@ -11566,6 +12324,7 @@ function buildChipPop(){
     tw.appendChild(b);
   });
   const nb = document.createElement("button"); nb.type = "button"; nb.textContent = "＋ 새 이름"; nb.addEventListener("click", async ()=>{ await addCustomFormType(); buildChipPop(); }); tw.appendChild(nb);
+  { const yb = document.createElement("button"); yb.type = "button"; yb.innerHTML = ssIcon("search") + "유튜브에서 송폼"; yb.addEventListener("click", ()=>{ closeChipPop(); const sg = currentSong(); if(sg) openYtForm(sg); else showToast("먼저 악보나 곡을 추가해 주세요"); }); tw.appendChild(yb); }
   if(chipItems.length){
     const h = document.createElement("h4"); h.textContent = "이 곡의 섹션 — 이름 바꾸기 · 삭제"; chipPop.appendChild(h);
     chipItems.forEach(it=>{
@@ -11719,7 +12478,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.03-4";
+const APP_BUILD = "2026.12.28-3";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

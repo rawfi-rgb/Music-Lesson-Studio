@@ -2131,6 +2131,8 @@
       <div id="recentSection">
         <button class="primary" id="recentOpenBtn" style="width:100%; margin-bottom:12px;"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"></svg>파일 열기 (iCloud · 파일 앱)</button>
         <div id="recentList"></div>
+        <button id="snapToggleBtn" style="width:100%; margin-top:14px;">이전 작업 되살리기</button>
+        <div id="snapList" hidden style="margin-top:10px;"></div>
       </div>
 
       <div id="cloudSection" style="display:none;">
@@ -2231,8 +2233,11 @@ function idb(){
     req.onerror = ()=> reject(req.error);
     req.onblocked = ()=> reject(new Error("idb-blocked"));
   });
-  idbPromise.catch(()=>{ idbPromise = null; });
-  return idbPromise;
+  // 아이패드가 앱을 재웠다 깨우면 열기가 대답 없이 멈추는 일이 있다 → 기다리다 다시 연다
+  const p = idbPromise, guard = Promise.race([p, new Promise((_, rej)=> setTimeout(()=> rej(new Error("idb-open-timeout")), 4000))]);
+  idbPromise = guard;
+  guard.catch(()=>{ if(idbPromise === guard) idbPromise = null; });
+  return guard;
 }
 const sleepMs = (ms)=> new Promise(r=> setTimeout(r, ms));
 /* 일시적 오류(iPad 가 앱을 재워 연결이 끊김 등)로 저장소를 '영구 사용 불가'로 돌리면, 그 뒤로는 악보(Blob)가 빠진 사본이 저장돼 악보가 사라진다.
@@ -2251,6 +2256,7 @@ async function idbRun(mode, fn){
     }catch(err){
       lastErr = err; idbPromise = null;
       if(!window.indexedDB) break;
+      if(err && err.message === "idb-open-timeout" && a >= 1) break;
       await sleepMs(120 * (a + 1));
     }
   }
@@ -2265,16 +2271,26 @@ async function idbGet(key){
     return undefined;
   }
 }
+// '없음' 과 '못 읽음' 을 구별해야 하는 곳에서 쓴다: 못 읽으면 오류를 던진다 (못 읽은 것을 빈 작업으로 알고 덮어쓰지 않게)
+async function idbGetStrict(key){ return window.indexedDB ? await idbRun("readonly", st=> st.get(key)) : await idbGet(key); }
+// 여러 칸을 한 번에: 모두 저장되거나 하나도 저장되지 않는다. 값이 undefined 면 지운다
+async function idbPutMany(pairs){
+  if(!window.indexedDB){ for(const [k, v] of pairs) await idbPut(k, v === undefined ? null : v); return true; }
+  try{ await idbRun("readwrite", st=>{ pairs.forEach(([k, v])=> v === undefined ? st.delete(k) : st.put(v, k)); }); idbPutFailAt = 0; return true; }
+  catch(err){ console.warn("idbPutMany", pairs.map(p=> p[0]), err); idbPutFailAt = Date.now(); return false; }
+}
+async function idbKeys(prefix){ return (await idbRun("readonly", st=> st.getAllKeys(IDBKeyRange.bound(prefix, prefix + "\uffff")))) || []; }
 let idbPutFailAt = 0;
 async function idbPut(key,val){
-  try{ await idbRun("readwrite", st=> { st.put(val,key); }); idbPutFailAt = 0; }
+  try{ await idbRun("readwrite", st=> { st.put(val,key); }); idbPutFailAt = 0; return true; }
   catch(err){
     console.warn("idbPut", key, err); idbPutFailAt = Date.now();
     if(!window.indexedDB){
       idbUnavailable = true;
       const safe = JSON.parse(JSON.stringify(val, (k,v)=> (v instanceof Blob ? undefined : v)));
-      try{ localStorage.setItem("mls:"+key, JSON.stringify(safe)); }catch(e2){}
+      try{ localStorage.setItem("mls:"+key, JSON.stringify(safe)); return true; }catch(e2){}
     }
+    return false;
   }
 }
 // 기기가 저장 공간을 임의로 지우지 못하게 요청 (iPad Safari 는 오래 안 쓰면 지울 수 있다)
@@ -2353,11 +2369,12 @@ let state = {
 let objectUrls = [];
 
 /* ---------- Save / Load ---------- */
-let saveTimer=null;
+let saveTimer=null, saveSince=0;
 function scheduleSave(){
   clearTimeout(saveTimer);
+  if(!saveTimer) saveSince = Date.now();
   document.getElementById("saveStatus").textContent = "저장 중…";
-  saveTimer = setTimeout(doSave, 800);
+  saveTimer = setTimeout(doSave, Date.now() - saveSince > 3000 ? 0 : 800);   // 쉬지 않고 필기해도 3초를 넘기지 않는다
 }
 /* PDF 에서 가져온 쪽은 이미지(blob)를 보기 전에는 만들지 않는다 → 원본 PDF 를 같이 저장해 두지 않으면 다음 날 열었을 때 안 본 쪽이 사라진다 */
 const pdfPersisted = new Set();
@@ -2365,8 +2382,7 @@ async function persistPdfBuffers(){
   const ids = new Set(state.sheets.filter(sh=> sh.kind === "pdf" && sh.pdfSourceId && !(sh.blob instanceof Blob)).map(sh=> sh.pdfSourceId));
   for(const id of ids){
     if(pdfPersisted.has(id) || !pdfBuffers.has(id)) continue;
-    await idbPut("pdf:" + id, pdfBuffers.get(id));
-    if(!idbPutFailAt) pdfPersisted.add(id);
+    if(await idbPut("pdf:" + id, pdfBuffers.get(id))) pdfPersisted.add(id);
   }
 }
 async function restorePdfBuffers(){
@@ -2377,57 +2393,242 @@ async function restorePdfBuffers(){
     if(buf){ pdfBuffers.set(id, buf instanceof ArrayBuffer ? buf : (buf.buffer || buf)); pdfPersisted.add(id); }
   }
 }
-// 앱이 백그라운드로 가거나 닫히기 직전에는 기다리지 않고 바로 저장한다 (iPad 는 뒤로 가면 페이지를 그냥 끝내 버린다)
+/* ---------- 작업 보존 ----------
+ * 아이패드는 화면을 끄거나 다른 앱으로 가면 웹앱을 끝내 버리고, 돌아올 때 처음부터 다시 켠다.
+ * 게다가 Safari 는 저장소에서 꺼낸 이미지(Blob)를 같은 칸에 다시 저장하면 그 이미지를 못 읽게 되는 일이 있다(WebKit 버그 235687).
+ * 그러면 다시 켠 뒤의 자동 저장이 말없이 실패한다. 그래서 나눠서 저장한다:
+ *   "pg:…"  = 악보 이미지. 쪽마다 한 번만, 바이트로 저장하고 다시 쓰지 않는다.
+ *   "live"  = 이미지를 뺀 지금 작업 전체(필기·마커·글·프로젝트 이름). 작아서 고칠 때마다, 화면이 꺼지는 순간에도 바로 저장된다.
+ *   "state" = 예전 형식의 전체 사본. 예전 버전으로 되돌려도 열리게 가끔 함께 저장한다.
+ *   "snap:…"= 10분마다, 그리고 다른 프로젝트로 바꾸기 전에 남기는 이전 작업 (목록은 "snaps"). */
+const LIVE_LS = "mls-live", SNAP_MAX = 10, SNAP_EVERY = 10 * 60 * 1000, FULL_EVERY = 60 * 1000;
+const blobRefs = new WeakMap(), blobStored = new WeakSet();
+let nameHint = "";                 // 예전 버전의 작업에는 프로젝트 이름이 없다 → 마지막에 연 파일 이름을 저장할 때 제안
+let loadFailed = false, saveChain = Promise.resolve(true), lastFullAt = 0, lastFullRefs = null, lastLiveSig = "", persistedPages = 0, lastSnapAt = Date.now(), saveFailTold = false, hadRecord = false;
+function refOf(blob){ let r = blobRefs.get(blob); if(!r){ r = "pg:" + uid(); blobRefs.set(blob, r); } return r; }
+function missingPages(){ return state.sheets.filter(sh=> sh.blobRef && !(sh.blob instanceof Blob)).length; }
+const quickSig = ()=> projectSignature() + "|" + state.currentIndex + "|" + currentProjectName + "|" + state.sheets.map(sh=> sh.blob instanceof Blob ? refOf(sh.blob) : "").join();
+function liteState(){
+  const o = Object.assign({}, state, {projectName: currentProjectName || "", nameHint, at: Date.now()});
+  delete o.workSig;
+  o.sheets = state.sheets.map(sh=>{
+    const c = Object.assign({}, sh); delete c._cloudImageCache;
+    if(sh.blob instanceof Blob){ delete c.blob; c.blobRef = refOf(sh.blob); }
+    return c;
+  });
+  return o;
+}
+async function storeBlobs(){
+  let ok = true;
+  for(const sh of state.sheets.slice()){
+    const b = sh.blob;
+    if(!(b instanceof Blob) || blobStored.has(b)) continue;
+    let buf = null; try{ buf = await b.arrayBuffer(); }catch(err){ console.warn("page read", err); }
+    if(buf && await idbPut(refOf(b), {buf, type:b.type || ""})) blobStored.add(b); else ok = false;
+  }
+  return ok;
+}
+const blobsPending = ()=> state.sheets.some(sh=> sh.blob instanceof Blob && !blobStored.has(sh.blob));
+function saveWork(opts){ saveChain = saveChain.catch(()=> false).then(()=> saveWorkNow(opts || {})); return saveChain; }
+async function saveWorkNow(opts){
+  if(loadFailed && !(await retryLoad())) return false;
+  try{ await persistPdfBuffers(); }catch(e){}
+  let blobsOk = await storeBlobs();
+  if(blobsOk && blobsPending()) blobsOk = await storeBlobs();
+  if(!state.sheets.length && persistedPages){ try{ await putSnap(await idbGetStrict("live"), "비우기 전"); }catch(e){} }
+  const refs = state.sheets.map(sh=> sh.blob instanceof Blob ? refOf(sh.blob) : "").join();
+  const sig = quickSig(), lite = liteState(), n = state.sheets.length;
+  // 이미지를 하나라도 못 읽은 상태에서는 예전 전체 사본을 덮지 않는다
+  const full = blobsOk && !blobsPending() && !missingPages() && (opts.full || refs !== lastFullRefs || Date.now() - lastFullAt > FULL_EVERY);
+  let ok = false;
+  if(full){
+    const f = Object.assign({}, state, {projectName: currentProjectName || "", workSig: projectSignature()});
+    ok = await idbPutMany([["live", lite], ["state", f]]);
+    if(ok){ lastFullAt = Date.now(); lastFullRefs = refs; }
+  }
+  if(!ok) ok = await idbPutMany([["live", lite]]);
+  if(ok){
+    lastLiveSig = sig; persistedPages = n;
+    try{ const m = localStorage.getItem(LIVE_LS); if(m && +m.slice(0, 13) <= lite.at) localStorage.removeItem(LIVE_LS); }catch(e){}
+    if(opts.snap || Date.now() - lastSnapAt > SNAP_EVERY){ try{ await putSnap(lite, opts.snap || "자동"); lastSnapAt = Date.now(); }catch(e){ console.warn("snap", e); } }
+  }
+  ok = ok && blobsOk;
+  if(ok) saveFailTold = false;
+  else if(!saveFailTold){ saveFailTold = true; showToast("이 기기에 자동 저장하지 못했어요 · 파일로 꼭 저장해 주세요", {ms:12000, actions:[{label:"파일로 저장", fn:()=> saveProjectAsFile(currentProjectName || nameHint || "복구용 " + new Date().toLocaleDateString("ko-KR"))}]}); }
+  return ok;
+}
+// 앱이 백그라운드로 가거나 닫히기 직전: 기다리지 않고 바로 저장한다. 저장소 쓰기가 끊겨도 남도록 작은 사본을 한 벌 더 둔다
 function flushSaveNow(){
-  if(!saveTimer) return;
-  clearTimeout(saveTimer); saveTimer = null;
-  try{ persistPdfBuffers().catch(()=>{}); idbPut("state", state); }catch(e){}
+  if(loadFailed) return;
+  try{
+    if(!saveTimer && quickSig() === lastLiveSig) return;
+    clearTimeout(saveTimer); saveTimer = null;
+    const sig = quickSig(), lite = liteState();
+    if(!lite.sheets.length && persistedPages){ saveWork(); return; }      // 비운 작업은 이전 것을 남기고 나서
+    try{ const txt = JSON.stringify(lite); if(txt.length < 1500000) localStorage.setItem(LIVE_LS, lite.at + txt); else localStorage.removeItem(LIVE_LS); }catch(e){ try{ localStorage.removeItem(LIVE_LS); }catch(e2){} }
+    idbPutMany([["live", lite]]).then(ok=>{ if(ok) lastLiveSig = sig; });
+    if(blobsPending()) saveWork();
+  }catch(e){ console.warn("flush", e); }
 }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden") flushSaveNow(); });
+document.addEventListener("freeze", flushSaveNow);
 window.addEventListener("pagehide", flushSaveNow);
-/* ---------- 자동 백업 · 비정상 종료 복구 ----------
- * 앱이 갑자기 꺼지거나(iPad 는 메모리가 모자라면 Safari 가 페이지를 그냥 끝낸다) 저장소가 비어 시작해도
- * 직전 작업을 되살릴 수 있게, 10분마다 두 세대(backup1·backup2)를 따로 남긴다.
- * 작업이 비어 있는 상태로 덮어쓰기 직전에는 지금 저장돼 있는 내용을 먼저 backup1 로 옮긴다. */
-let lastBackupAt = 0, lastBackupSig = "";
-const backupSig = ()=> state.sheets.length + ":" + state.sheets.map(sh=> sh.id + "/" + (sh.annotations || []).length + "/" + (sh.textBoxes || []).length + "/" + (sh.chords || []).length).join(",") + ":" + (state.notes || "").length;
-async function maybeBackup(){
-  if(!state.sheets.length) return;
-  const now = Date.now(), sig = backupSig();
-  if(now - lastBackupAt < 10 * 60 * 1000 || sig === lastBackupSig) return;
-  lastBackupAt = now; lastBackupSig = sig;
-  try{ const prev = await idbGet("backup1"); if(prev && prev.state && prev.state.sheets && prev.state.sheets.length) await idbPut("backup2", prev); await idbPut("backup1", {at:now, state}); }
-  catch(err){ console.warn("backup", err); }
+
+/* 이전 작업 남기기 */
+async function putSnap(rec, why){
+  if(!rec || !Array.isArray(rec.sheets) || !rec.sheets.length) return false;
+  const list = (await idbGetStrict("snaps")) || [], sig = signatureOf(rec);
+  if(list.some(x=> x.sig === sig)) return false;
+  const k = "snap:" + uid();
+  list.unshift({k, sig, why, at: rec.at || Date.now(), name: rec.projectName || rec.nameHint || "", pages: rec.sheets.length, refs: rec.sheets.map(sh=> sh.blobRef).filter(Boolean)});
+  return idbPutMany([[k, rec], ["snaps", list.slice(0, SNAP_MAX)], ...list.slice(SNAP_MAX).map(x=> [x.k, undefined])]);
 }
-async function protectBeforeEmptyWrite(){
-  if(state.sheets.length) return;
-  try{ const prev = await idbGet("state"); if(prev && Array.isArray(prev.sheets) && prev.sheets.length){ await idbPut("backup1", {at:Date.now(), state:prev}); } }catch(e){}
+async function snapNow(why){ if(state.sheets.length) return saveWork({snap: why}); }
+// 어디에서도 쓰지 않는 악보 이미지를 정리한다. 이틀이 안 지난 것과, 목록을 하나라도 못 읽은 때는 건드리지 않는다
+async function cleanBlobs(){
+  try{
+    const live = await idbGetStrict("live"), snaps = (await idbGetStrict("snaps")) || [];
+    if(!live || missingPages()) return;
+    const keep = new Set(); snaps.forEach(x=> (x.refs || []).forEach(r=> keep.add(r)));
+    [live.sheets || [], state.sheets].forEach(a=> a.forEach(sh=>{ if(sh.blobRef) keep.add(sh.blobRef); if(sh.blob instanceof Blob) keep.add(refOf(sh.blob)); }));
+    const old = (r)=>{ const t = parseInt(String(r).split("-")[1], 36); return t && Date.now() - t > 2 * 86400000; };
+    const drop = (await idbKeys("pg:")).filter(r=> !keep.has(r) && old(r));
+    if(drop.length) await idbPutMany(drop.map(r=> [r, undefined]));
+  }catch(err){ console.warn("cleanBlobs", err); }
+}
+
+/* 불러오기 */
+const toBlob = (rec)=> rec instanceof Blob ? rec : rec && rec.buf ? new Blob([rec.buf], {type: rec.type || ""}) : null;
+async function copyBlob(b){ if(!(b instanceof Blob)) return null; try{ const buf = await b.arrayBuffer(); return buf.byteLength ? new Blob([buf], {type:b.type}) : null; }catch(err){ return null; } }   // 저장소에 매인 이미지를 떼어 낸다
+// 작업의 각 쪽에 이미지를 붙인다. 없으면 예전 전체 사본, 그다음 예전 백업에서 같은 쪽을 찾는다
+async function attachBlobs(sheets, full){
+  const byRef = new Map(); let olds = null, missing = 0;
+  const find = (rec, id)=> rec && Array.isArray(rec.sheets) ? (rec.sheets.find(x=> x.id === id) || {}).blob : null;
+  for(const sh of sheets){
+    const ref = sh.blobRef, own = sh.blob;
+    if(!ref && !(own instanceof Blob)) continue;
+    let b = null;
+    if(ref && byRef.has(ref)) b = byRef.get(ref);
+    else {
+      if(ref){ b = toBlob(await idbGet(ref)); if(b) blobStored.add(b); }
+      if(!b) b = await copyBlob(own) || await copyBlob(find(full, sh.id));
+      if(!b){
+        if(!olds) olds = [await idbGet("backup1"), await idbGet("backup2")];
+        for(const o of olds) if(!b) b = await copyBlob(find(o && o.state, sh.id));
+      }
+      if(b && ref){ blobRefs.set(b, ref); byRef.set(ref, b); }
+    }
+    if(b){ sh.blob = b; delete sh.blobRef; }
+    else { missing++; if(!(own instanceof Blob)) sh.blob = null; }
+  }
+  return missing;
+}
+async function applyStored(live, full, mirror){
+  // 예전 버전이 마지막으로 저장했으면(서명이 없거나 내용이 다르면) 그쪽이 최신이다
+  const fromOld = !!full && !(full.workSig && full.workSig === signatureOf(full));
+  if(live && mirror && mirror.at > live.at) live = mirror;
+  if(live && fromOld){ try{ await putSnap(live, "예전 버전에서 바뀌기 전"); }catch(e){} }
+  const rec = (fromOld || !live) ? full : live;
+  if(!rec) return false;
+  const sheets = Array.isArray(rec.sheets) ? rec.sheets : [];
+  const missing = await attachBlobs(sheets, full);
+  state = Object.assign(state, rec, {sheets});
+  ["projectName", "nameHint", "at", "workSig"].forEach(k=> delete state[k]);
+  sheets.forEach(s=>{ if(!Array.isArray(s.textBoxes)) s.textBoxes = []; });
+  const base = (f)=> String(f || "").replace(/\.mlsproj\.json$/i, "").replace(/\.json$/i, "");
+  currentProjectName = ""; nameHint = "";
+  if(rec === full && fromOld){   // 예전 버전은 이름을 남기지 않았다
+    if(rec.folderLink && rec.folderLink.name) currentProjectName = base(rec.folderLink.name);
+    else if(sheets.length) nameHint = rec.projectName || base(rec.openedFileName);
+  } else { currentProjectName = rec.projectName || ""; nameHint = rec.nameHint || ""; }
+  persistedPages = sheets.length; hadRecord = true;
+  try{ await restorePdfBuffers(); }catch(e){ console.warn("restorePdfBuffers", e); }
+  if(missing) setTimeout(()=> showToast(`악보 ${missing}쪽의 이미지를 읽지 못했어요 · 앱을 완전히 닫았다 다시 열어 주세요`, {ms:12000}), 1500);
+  if(fromOld && sheets.length && !missing){ await saveWork({full:true, snap:"업데이트 전"}); }
+  return true;
+}
+async function readStored(){
+  let mirror = null; try{ const m = localStorage.getItem(LIVE_LS); if(m) mirror = JSON.parse(m.slice(13)); }catch(e){}
+  return {live: await idbGetStrict("live"), full: await idbGetStrict("state"), mirror};
+}
+async function loadState(){
+  let r = null;
+  for(let i = 0; i < 3 && !r; i++){ try{ r = await readStored(); }catch(err){ console.warn("loadState", err); if(err && err.message === "idb-open-timeout") break; } }
+  if(!r){ loadFailed = true; showLoadFailed(); return; }
+  await applyStored(r.live, r.full, r.mirror);
+  cleanBlobs();
+}
+/* 저장된 작업을 못 읽은 채 시작했을 때: 빈 화면을 저장하지 않고, 다시 읽힐 때까지 시도한다 */
+function showLoadFailed(){
+  showToast("저장된 작업을 아직 읽지 못했어요 · 작업은 그대로 있어요", {sticky:true, actions:[{label:"다시 읽기", fn:()=> location.reload()}]});
+  const t = setInterval(()=>{ if(!loadFailed){ clearInterval(t); return; } retryLoad(); }, 3000);
+}
+let retrying = null;
+function retryLoad(){ if(!retrying) retrying = retryLoadNow().finally(()=>{ retrying = null; }); return retrying; }
+async function retryLoadNow(){
+  if(!loadFailed) return true;
+  let r; try{ r = await readStored(); }catch(err){ return false; }
+  const has = (x)=> x && Array.isArray(x.sheets) && x.sheets.length;
+  if(hasUnsavedWork() && (has(r.live) || has(r.full))){
+    // 그사이 새로 시작한 작업이 있으면 바꾸지 않고, 읽은 것은 '이전 작업'으로 남긴다
+    const old = has(r.live) ? r.live : Object.assign({}, r.full, {at: Date.now(), nameHint: r.full.projectName || String(r.full.openedFileName || "").replace(/(\.mlsproj)?\.json$/i, "")});
+    try{ await putSnap(old, "읽지 못했던 작업"); }catch(e){ return false; }
+    loadFailed = false; hadRecord = true; scheduleSave();
+    showToast("이전 작업을 찾았어요 · 보관함의 '이전 작업 되살리기'에 있어요", {ms:12000});
+    return true;
+  }
+  loadFailed = false;
+  await new Promise(res=> setTimeout(res, 0));
+  if(r.live || r.full){
+    const chain = saveChain; saveChain = Promise.resolve(true);        // applyStored 안의 저장이 자기 자신을 기다리지 않게
+    try{ await applyStored(r.live, r.full, r.mirror); }finally{ saveChain = Promise.all([chain.catch(()=> false), saveChain]).then(()=> true); }
+    migrateKeyModel(); refreshUiFromState(); setProjectNameInputs(); updateCurrentProjectLabel(); renderSyncStatus();
+  }
+  showToast("저장된 작업을 불러왔어요");
+  return true;
+}
+async function restoreRecord(rec, label){
+  await snapNow("되살리기 전");
+  const sheets = (rec.sheets || []).map(sh=> Object.assign({}, sh));
+  const missing = await attachBlobs(sheets, await idbGet("state"));
+  if(missing && !safeConfirm(`이 작업은 악보 ${missing}쪽의 이미지를 찾지 못했어요. 그래도 되살릴까요?`)) return;
+  applyLoadedProjectFields(rec);
+  sheets.forEach(s=>{ if(!Array.isArray(s.textBoxes)) s.textBoxes = []; });
+  state.sheets = sheets; state.currentIndex = Math.max(0, Math.min(rec.currentIndex || 0, sheets.length - 1));
+  currentProjectId = null; currentProjectName = rec.projectName || ""; nameHint = rec.nameHint || ""; state.openedFileName = rec.openedFileName || null; state.savedSig = null;
+  clearLink();   // 옛 내용이 iCloud 파일에 저절로 덮이지 않게: 저장은 직접 누를 때만
+  try{ await restorePdfBuffers(); }catch(e){}
+  migrateKeyModel(); refreshUiFromState(); setProjectNameInputs(); updateCurrentProjectLabel();
+  await loadUnsentFlag(); renderSyncStatus(); closeLibrary();
+  showToast(`${label} 작업을 되살렸어요 · 계속 쓰려면 저장하기를 눌러 주세요`, {ms:6000});
+}
+async function snapChoices(){
+  const out = ((await idbGet("snaps")) || []).map(x=> Object.assign({}, x));
+  for(const k of ["backup1", "backup2"]){   // 예전 버전이 남긴 백업
+    const b = await idbGet(k);
+    if(b && b.state && Array.isArray(b.state.sheets) && b.state.sheets.length) out.push({k, at:b.at, why:"예전 자동 백업", name: b.state.projectName || String(b.state.openedFileName || "").replace(/(\.mlsproj)?\.json$/i, ""), pages:b.state.sheets.length});
+  }
+  return out.sort((a, b)=> b.at - a.at);
+}
+async function restoreSnap(x){
+  const r = await idbGet(x.k), rec = r && r.state ? Object.assign({nameHint:x.name}, r.state, {projectName:""}) : r;
+  if(!rec){ showToast("이 작업은 더 이상 남아 있지 않아요"); return; }
+  await restoreRecord(rec, whenText(x.at));
 }
 async function checkRecovery(){
   let crashed = false;
   try{ crashed = localStorage.getItem("mls-alive") === "1"; localStorage.setItem("mls-alive", "1"); }catch(e){}
   window.addEventListener("pagehide", ()=>{ try{ localStorage.setItem("mls-alive", "0"); }catch(e){} });
   document.addEventListener("visibilitychange", ()=>{ try{ localStorage.setItem("mls-alive", document.visibilityState === "hidden" ? "0" : "1"); }catch(e){} });
-  const empty = !state.sheets.length;
-  if(!empty && !crashed) return;
-  const cands = [await idbGet("backup1"), await idbGet("backup2")].filter(b=> b && b.state && Array.isArray(b.state.sheets) && b.state.sheets.length);
-  if(!cands.length){ if(crashed && empty) showToast("이전에 앱이 비정상 종료된 기록이 있어요 · 복구할 백업은 없었어요", {ms:6000}); return; }
-  const b = cands[0], when = new Date(b.at).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
-  if(!empty && state.sheets.length >= b.state.sheets.length) return;   // 지금 작업이 백업보다 적지 않으면 그대로 둔다
-  showToast(`${empty ? "저장된 작업이 비어 있어요" : "앱이 비정상 종료됐었어요"} · ${when} 백업(${b.state.sheets.length}페이지)이 있어요`, {ms:30000, actions:[{label:"백업 복구", fn:async ()=>{
-    state.sheets = b.state.sheets; state.notes = b.state.notes || state.notes || ""; state.currentIndex = Math.min(b.state.currentIndex || 0, b.state.sheets.length - 1);
-    try{ await restorePdfBuffers(); }catch(e){}
-    refreshUiFromState(); notesArea.value = state.notes || ""; renderSheet(); scheduleSave(); showToast("백업에서 복구했어요");
-  }}]});
+  if(loadFailed || state.sheets.length || !(crashed || !hadRecord)) return;
+  const c = (await snapChoices())[0];
+  if(c) showToast(`열린 작업이 비어 있어요 · ${whenText(c.at)} 작업(${c.pages}페이지)이 남아 있어요`, {ms:30000, actions:[{label:"되살리기", fn:()=> restoreSnap(c)}]});
 }
 async function doSave(){
   saveTimer = null;
-  try{ await persistPdfBuffers(); }catch(e){}
-  try{ await protectBeforeEmptyWrite(); }catch(e){}
-  await idbPut("state", state);
-  maybeBackup();
+  const ok = await saveWork();
   const t = new Date().toLocaleTimeString("ko-KR",{hour12:false});
-  let statusText = "자동 저장됨 · " + t;
+  let statusText = ok ? "자동 저장됨 · " + t : "자동 저장 실패 · " + t;
   if(cloudReady && currentProjectId){
     try{
       await syncCurrentProjectQuiet();
@@ -2441,15 +2642,6 @@ async function doSave(){
   document.getElementById("saveStatus").textContent = statusText;
   scheduleFolderAutosave();
   schedulePrepareShareFile();
-}
-async function loadState(){
-  const saved = await idbGet("state");
-  if(saved){
-    state = Object.assign(state, saved);
-    if(!Array.isArray(state.sheets)) state.sheets = [];
-    state.sheets.forEach(s=>{ if(!Array.isArray(s.textBoxes)) s.textBoxes = []; });
-    try{ await restorePdfBuffers(); }catch(e){ console.warn("restorePdfBuffers", e); }
-  }
 }
 
 /* ---------- Cloud project library ---------- */
@@ -2810,12 +3002,14 @@ function hashStr(str){
   for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36) + ":" + str.length;
 }
-function projectSignature(){
-  return hashStr(JSON.stringify({
-    p: state.sheets.map(s=>[s.id, s.annotations||[], s.markers||[], s.textBoxes||[], s.guides||[], s.songMeta||null, s.songColor||null, s.songName||null, s.chords||null, s.key||null, s.transpose||0]),
-    k: [state.songKey||null, state.transpose||0],
-    n: state.notes || "", b: [state.bpm, state.beatsPerBar, state.beatUnit, state.beatPattern],
-  }));
+function projectSignature(){ return signatureOf(state); }
+function signatureOf(s){
+  const memos = (s.sheets || []).some(x=> x.memo) ? {m: s.sheets.map(x=> x.memo || null)} : {};   // 멘트 페이지의 글도 바뀐 것으로 센다
+  return hashStr(JSON.stringify(Object.assign({
+    p: (s.sheets || []).map(s=>[s.id, s.annotations||[], s.markers||[], s.textBoxes||[], s.guides||[], s.songMeta||null, s.songColor||null, s.songName||null, s.chords||null, s.key||null, s.transpose||0]),
+    k: [s.songKey||null, s.transpose||0],
+    n: s.notes || "", b: [s.bpm, s.beatsPerBar, s.beatUnit, s.beatPattern],
+  }, memos)));
 }
 function markProjectSaved(){ state.savedSig = projectSignature(); scheduleSave(); }
 function isProjectDirty(){ return !state.savedSig || state.savedSig !== projectSignature(); }
@@ -2853,6 +3047,7 @@ function saveToCurrentTarget(name){
   if(hasFileLink()) return writeLinkedFolderFile(true);
   if(folderHandle) return saveToFolder(name, {silent:true});
   if(cloudReady) return saveCurrentProject(name, {silent:true});
+  if(!window.showSaveFilePicker) return saveInApp(name, {silent:true});   // 아이패드·Safari: 앱 안의 같은 프로젝트에
   return saveProjectAsFile(name, {silent:true});
 }
 
@@ -2863,7 +3058,7 @@ function restoreScratch(){
   const st = scratchStash; if(!st) return;
   scratchStash = null;
   state.sheets = st.sheets; state.notes = st.notes; state.currentIndex = st.index;
-  currentProjectId = null; currentProjectName = ""; clearLink();
+  currentProjectId = null; currentProjectName = ""; nameHint = ""; state.openedFileName = null; icloudUnsent = false; clearLink(); renderSyncStatus();
   refreshUiFromState(); notesArea.value = state.notes || "";
   setProjectNameInputs(); updateCurrentProjectLabel(); renderSheet(); scheduleSave();
   showToast("작업하던 내용을 복구했어요");
@@ -2875,6 +3070,8 @@ async function confirmSwitchAway(opts){
   if(!hasUnsavedWork() || !isProjectDirty()) return true;
   if(hasFileLink() && currentProjectName){ await flushFolderAutosave(); if(!isProjectDirty()) return true; }
   const known = currentProjectName || "";
+  // 아이패드·Safari: 이름이 있는 프로젝트는 묻지 않고 그 프로젝트에 저장하고 넘어간다 (이전 저장본은 따로 남는다)
+  if(known && !cloudReady && !hasFileLink() && !window.showSaveFilePicker){ try{ if(await saveInApp(known, {silent:true})) return true; }catch(err){ console.warn("saveInApp", err); } }
   if(opts.quietIfUnnamed && !known){
     scratchStash = {sheets: state.sheets.slice(), notes: state.notes || "", index: state.currentIndex};
     return true;
@@ -2902,6 +3099,7 @@ async function confirmSwitchAway(opts){
 
 async function newProject(){
   if(!(await confirmSwitchAway({title:"새 프로젝트를 시작할까요?"}))) return;
+  await snapNow("새 프로젝트 전");
   revokeUrls();
   for(const u of pageThumbUrls.values()) URL.revokeObjectURL(u);
   pageThumbUrls.clear();
@@ -2911,13 +3109,14 @@ async function newProject(){
   state.practicingId = null;
   state.songKey = null; state.transpose = 0; state.showChordBoxes = false;   // 키·조옮김은 곡마다 따로
   currentProjectId = null;
-  currentProjectName = "";
+  currentProjectName = ""; nameHint = ""; state.openedFileName = null; icloudUnsent = false;
   clearLink();
   safeClearHash();
   ["projectNameInput","localProjectNameInput","fallbackProjectNameInput"].forEach(id=>{ document.getElementById(id).value = ""; });
   refreshUiFromState();
   renderKeyControls();
   updateCurrentProjectLabel();
+  renderSyncStatus();
   closeLibrary();
   markProjectSaved();
 }
@@ -2928,7 +3127,7 @@ async function flushCurrentProject(){
     try{ await syncCurrentProjectQuiet(); }catch(err){}
   }
   try{ await flushFolderAutosave(); }catch(err){}
-  try{ await idbPut("state", state); }catch(err){}
+  try{ await snapNow("다른 프로젝트 열기 전"); }catch(err){}
 }
 
 async function openProject(id){
@@ -2993,45 +3192,110 @@ function setProjectNameInputs(){
 /* ---------- 최근 파일: 열거나 저장한 프로젝트를 이 기기에 남겨 두고 보관함에서 바로 다시 연다 ---------- */
 const RECENT_MAX = 12;
 function recentKey(fileName){ return String(fileName || "").replace(/\.mlsproj\.json$/i, "").replace(/\.json$/i, "").trim() || "프로젝트"; }
-async function recordRecent(fileName, text, pages){
+const RECENT_OLDS = 3;
+const whenText = (t)=> new Date(t).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
+async function recentEntry(fileName){ const k = recentKey(fileName); return ((await idbGet("recents")) || []).find(r=> r.key === k) || null; }
+let recentChain = Promise.resolve();
+function recordRecent(fileName, text, pages, opts){ const p = recentChain.catch(()=>{}).then(()=> recordRecentNow(fileName, text, pages, opts || {})); recentChain = p; return p; }
+/* opts.local = 앱 안에만 저장(iCloud 파일은 아직 옛 내용), opts.keep = 앱 안의 것을 다시 열었을 뿐, opts.opened = 파일을 열었을 때.
+ * 같은 프로젝트를 덮어쓸 때 이전 저장본을 몇 벌 남긴다. */
+async function recordRecentNow(fileName, text, pages, opts){
   try{
-    const key = recentKey(fileName);
-    let list = (await idbGet("recents")) || [];
+    const key = recentKey(fileName), now = Date.now();
+    let list = (await idbGetStrict("recents")) || [];
+    const prev = list.find(r=> r.key === key), puts = [];
+    let olds = (prev && prev.olds) || [];
+    const m = text.slice(0, 400).match(/"savedAt":(\d+)/), savedAt = m ? +m[1] : now;
+    if(prev && !opts.keep){
+      const before = await idbGetStrict("recent:" + key), bare = (s)=> s.replace(/"savedAt":\d+,?/, "");
+      if(typeof before === "string" && before && bare(before) !== bare(text)){
+        const pAt = prev.savedAt || prev.at;
+        if(!olds.length || opts.opened || pages < prev.pages || pAt - olds[0].at > 10 * 60 * 1000){
+          const k = "recentv:" + uid(); puts.push([k, before]);
+          olds = [{k, at:pAt, pages:prev.pages}, ...olds];
+          olds.splice(RECENT_OLDS).forEach(o=> puts.push([o.k, undefined]));
+        }
+      }
+    }
     list = list.filter(r=> r.key !== key);
-    list.unshift({key, fileName: fileName || key + ".mlsproj.json", at: Date.now(), pages: pages || 0});
-    const drop = list.slice(RECENT_MAX); list = list.slice(0, RECENT_MAX);
-    await idbPut("recent:" + key, text);
-    await idbPut("recents", list);
-    for(const d of drop){ try{ await idbPut("recent:" + d.key, null); }catch(e){} }
-  }catch(err){ console.warn("recordRecent", err); }
+    list.unshift({key, fileName: fileName || key + ".mlsproj.json", at: now, savedAt, pages: pages || 0, unsent: opts.local ? true : opts.keep ? !!(prev && prev.unsent) : false, olds});
+    let n = 0; const keep = [];
+    for(const r of list){   // 오래된 것은 목록에서 빼되, iCloud 로 아직 보내지 않은 것은 절대 지우지 않는다
+      if(r.unsent || n < RECENT_MAX){ keep.push(r); if(!r.unsent) n++; }
+      else { puts.push(["recent:" + r.key, undefined]); (r.olds || []).forEach(o=> puts.push([o.k, undefined])); }
+    }
+    puts.push(["recent:" + key, text], ["recents", keep]);
+    return await idbPutMany(puts);
+  }catch(err){ console.warn("recordRecent", err); return false; }
+}
+async function markExported(fileName){
+  const p = recentChain.catch(()=>{}).then(async ()=>{ try{ const list = (await idbGetStrict("recents")) || [], r = list.find(x=> x.key === recentKey(fileName)); if(r){ r.unsent = false; await idbPutMany([["recents", list]]); } }catch(e){} });
+  recentChain = p; return p;
+}
+let icloudUnsent = false;
+async function loadUnsentFlag(){ const r = currentProjectName ? await recentEntry(state.openedFileName || projectFileName(currentProjectName)) : null; icloudUnsent = !!(r && r.unsent); }
+async function newerLocalCopy(fileName, data){
+  const entry = await recentEntry(fileName);
+  if(!entry || !entry.unsent || !((entry.savedAt || 0) > (data.savedAt || 0))) return null;
+  try{ const text = await idbGet("recent:" + entry.key), d = JSON.parse(text); return d && Array.isArray(d.pages) ? {entry, data:d} : null; }catch(e){ return null; }
+}
+function askPick(title, body, choices){
+  return new Promise(resolve=>{
+    const ov = document.createElement("div"); ov.className = "libraryOverlay"; ov.id = "askPickOverlay"; ov.style.cssText = "justify-content:center; align-items:center; z-index:90;";
+    ov.innerHTML = '<div class="libraryPanel askPanel" style="height:auto; width:420px; max-width:92vw; border-radius:var(--radius-lg);"><div class="libraryHead"><h2></h2></div><div class="libraryBody"><div class="hint" style="padding:0 0 14px; line-height:1.6; white-space:pre-wrap;"></div><div class="askActions"></div></div></div>';
+    ov.querySelector("h2").textContent = title; ov.querySelector(".hint").textContent = body;
+    choices.forEach(c=>{ const b = document.createElement("button"); b.type = "button"; if(c.primary) b.className = "primary"; b.textContent = c.label; b.addEventListener("click", ()=>{ ov.remove(); resolve(c.value); }); ov.querySelector(".askActions").appendChild(b); });
+    document.body.appendChild(ov);
+  });
+}
+async function openRecentText(k, fileName, opts){
+  const text = await idbGet(k);
+  if(!text){ showToast("이 파일은 기기에서 지워졌어요. 파일 앱에서 다시 열어 주세요"); return; }
+  let data; try{ data = JSON.parse(text); }catch(e){ showToast("파일을 읽지 못했어요"); return; }
+  await openProjectData(data, fileName, opts);
 }
 async function renderRecentList(){
   const box = document.getElementById("recentList"); if(!box) return;
-  const list = (await idbGet("recents")) || [];
+  const list = (await idbGet("recents")) || [], curKey = currentProjectName ? recentKey(state.openedFileName || projectFileName(currentProjectName)) : null;
   box.innerHTML = "";
   if(!list.length){ box.innerHTML = '<div class="libraryEmpty">아직 연 파일이 없어요. 위의 "파일 열기"로 iCloud 프로젝트를 열면 여기에 바로 나타나요.</div>'; return; }
   list.forEach(r=>{
     const item = document.createElement("div"); item.className = "projectItem"; item.style.cursor = "pointer";
-    const when = new Date(r.at).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
-    item.innerHTML = `<div class="projectMeta"><div class="pname">${escapeHtml(r.key)}${r.key === currentProjectName ? " · 현재" : ""}</div><div class="pinfo">${when} · ${r.pages || 0}페이지</div></div>`;
+    item.innerHTML = `<div class="projectMeta"><div class="pname">${escapeHtml(r.key)}${r.key === curKey ? " · 현재" : ""}</div><div class="pinfo">${whenText(r.at)} · ${r.pages || 0}페이지${r.unsent ? " · iCloud에는 아직 안 보냄" : ""}</div></div>`;
     const actions = document.createElement("div"); actions.className = "projectActions";
     const open = document.createElement("button"); open.className = "icon"; open.textContent = "열기";
     const del = document.createElement("button"); del.className = "icon"; del.textContent = "✕"; del.title = "목록에서 지우기 (iCloud 파일은 그대로)";
-    actions.append(open, del); item.appendChild(actions); box.appendChild(item);
-    const doOpen = async ()=>{
-      const text = await idbGet("recent:" + r.key);
-      if(!text){ showToast("이 파일은 기기에서 지워졌어요. 파일 앱에서 다시 열어 주세요"); return; }
-      let data; try{ data = JSON.parse(text); }catch(e){ showToast("파일을 읽지 못했어요"); return; }
-      await openProjectData(data, r.fileName);
-    };
-    item.addEventListener("click", (e)=>{ if(e.target === del) return; doOpen(); });
+    actions.append(open);
+    if((r.olds || []).length){
+      const o = document.createElement("button"); o.className = "icon"; o.textContent = "이전 저장본"; actions.append(o);
+      o.addEventListener("click", async (e)=>{
+        e.stopPropagation();
+        const k = await askPick(`'${r.key}' 이전 저장본`, "골라서 열어도 지금 저장본은 그대로 있어요. 연 뒤에 저장하기를 누르면 그 내용으로 바뀝니다.", [...r.olds.map(v=> ({label:`${whenText(v.at)} · ${v.pages}페이지`, value:v.k})), {label:"취소", value:null}]);
+        if(k) await openRecentText(k, r.fileName, {fromRecent:true, oldVersion:true});
+      });
+    }
+    actions.append(del); item.appendChild(actions); box.appendChild(item);
+    item.addEventListener("click", (e)=>{ if(e.target.closest("button") && e.target !== open) return; openRecentText("recent:" + r.key, r.fileName, {fromRecent:true}); });
     del.addEventListener("click", async (e)=>{
       e.stopPropagation();
+      if(r.unsent && !confirm(`'${r.key}'의 마지막 저장 내용은 이 기기에만 있어요.\n지우면 되돌릴 수 없어요. 지울까요?`)) return;
       const l2 = ((await idbGet("recents")) || []).filter(x=> x.key !== r.key);
-      await idbPut("recents", l2); await idbPut("recent:" + r.key, null); renderRecentList();
+      await idbPutMany([["recents", l2], ["recent:" + r.key, undefined], ...(r.olds || []).map(o=> [o.k, undefined])]); renderRecentList();
     });
   });
 }
+document.getElementById("snapToggleBtn").addEventListener("click", async ()=>{
+  const box = document.getElementById("snapList"); box.hidden = !box.hidden; if(box.hidden) return;
+  box.innerHTML = '<div class="hint" style="padding:0 0 10px; line-height:1.6;">10분마다, 그리고 다른 프로젝트로 바꾸기 전에 저절로 남긴 작업이에요. 골라도 지금 작업은 여기에 남아요.</div>';
+  const list = await snapChoices();
+  if(!list.length){ box.innerHTML += '<div class="libraryEmpty">아직 남은 작업이 없어요.</div>'; return; }
+  list.forEach(x=>{
+    const item = document.createElement("div"); item.className = "projectItem";
+    item.innerHTML = `<div class="projectMeta"><div class="pname">${escapeHtml(x.name || "제목 없음")}</div><div class="pinfo">${whenText(x.at)} · ${x.pages}페이지 · ${escapeHtml(x.why || "")}</div></div><div class="projectActions"><button class="icon">되살리기</button></div>`;
+    item.querySelector("button").addEventListener("click", ()=> restoreSnap(x));
+    box.appendChild(item);
+  });
+});
 document.getElementById("recentOpenBtn").addEventListener("click", ()=> openProjectFromPicker());
 function openLibrary(){
   document.getElementById("libraryOverlay").hidden = false;
@@ -3087,9 +3351,9 @@ async function initLocalFolder(){
   document.getElementById("fsAccessUI").style.display = "block";
   try{
     const handle = await idbGet("folderHandle");
-    if(!handle) return;
-    const perm = await handle.queryPermission({mode:"readwrite"});
-    if(perm==="granted"){
+    const perm = handle ? await handle.queryPermission({mode:"readwrite"}) : null;   // 폴더를 연결하지 않았어도 아래에서 연 파일과의 연결은 되살린다
+    if(!handle){ /* 연결한 폴더 없음 */ }
+    else if(perm==="granted"){
       folderHandle = handle;
       document.getElementById("folderNameLabel").innerHTML = ssIcon("folder") + escapeHtml(handle.name);
       refreshLocalFileList();
@@ -3165,6 +3429,8 @@ async function fitAnnotationsToImage(sheet, srcW){
 }
 
 async function buildProjectFileData(name){
+  const unread = missingPages();
+  if(unread) throw new Error(`악보 ${unread}쪽의 이미지를 아직 읽지 못했어요. 앱을 완전히 닫았다 다시 열어 주세요.`);   // 그림이 빠진 채로 덮어쓰지 않게
   const pages = [];
   for(const sheet of state.sheets){
     if(sheet.kind==="pdf" && !(sheet.blob instanceof Blob)) await ensurePageBlob(sheet);
@@ -3292,6 +3558,34 @@ function schedulePrepareShareFile(){
   }, 2500);
 }
 
+// 연 파일의 이름을 그대로 쓴다 → 같은 파일에 덮어쓰게
+function projectFileName(name){
+  const o = state.openedFileName, b = o ? recentKey(o) : "";
+  return o && (b === name || b === sanitizeFilename(name)) ? o : sanitizeFilename(name) + ".mlsproj.json";
+}
+/* 아이패드·Safari 의 저장: 묻지 않고 앱 안의 같은 프로젝트에 덮어쓴다. iCloud 파일은 웹앱이 직접 고칠 수 없어 [iCloud로 보내기] 로 따로 보낸다 */
+async function saveInApp(name, opts){
+  opts = opts || {};
+  if(saveInFlight) return false;
+  saveInFlight = true;
+  try{
+    const filename = projectFileName(name), sig = projectSignature();
+    const ready = preparedFile && preparedFile.name === name && preparedFile.sig === sig;
+    const text = ready ? preparedFile.text : JSON.stringify(await buildProjectFileData(name));
+    if(!(await recordRecent(filename, text, state.sheets.length, {local:true}))) throw new Error("이 기기의 저장 공간에 쓰지 못했어요");
+    preparedFile = {sig, name, text};
+    currentProjectName = name; state.openedFileName = filename; nameHint = ""; state.savedSig = sig; icloudUnsent = true;
+    updateCurrentProjectLabel(); setProjectNameInputs(); renderSyncStatus();
+    await saveWork({full:true});
+    if(!opts.silent) showToast(`'${name}' 저장됨`, {ms:7000, actions:[{label:"iCloud로 보내기", fn:()=> saveProjectAsFile(name)}]});
+    return true;
+  }catch(err){
+    if(opts.silent) throw err;
+    showToast("앱에 저장하지 못했어요: " + (err && err.message ? err.message : err), {ms:12000, actions:[{label:"파일로 저장", fn:()=> saveProjectAsFile(name)}]});
+    return false;
+  }finally{ saveInFlight = false; }
+}
+
 async function saveProjectAsFile(name, opts){
   opts = opts || {};
   name = (name || currentProjectName || "").trim();
@@ -3302,13 +3596,17 @@ async function saveProjectAsFile(name, opts){
   btn.disabled = true; btn.textContent = "준비 중...";
   try{
     // Same extension as the folder save, so one project is one file wherever it is saved.
-    const filename = (state.openedFileName && state.openedFileName.replace(/\.mlsproj\.json$/i, "").replace(/\.json$/i, "") === name) ? state.openedFileName : sanitizeFilename(name) + ".mlsproj.json";   // 불러온 파일과 같은 이름 → 파일 앱에서 '대치'
+    const filename = projectFileName(name);   // 불러온 파일과 같은 이름 → 파일 앱에서 '대치'
     const ready = preparedFile && preparedFile.name === name && preparedFile.sig === projectSignature();
     const text = ready ? preparedFile.text : JSON.stringify(await buildProjectFileData(name));
+    const same = name === currentProjectName;
+    const kept = same ? recordRecent(filename, text, state.sheets.length, {local:true}) : null;   // 공유 창을 닫아도 앱 안에는 저장돼 있게
     const ok = await deliverProjectFile(filename, text);
+    if(kept) await kept;
     if(!ok) return false;
-    currentProjectName = name;
-    recordRecent(filename, text, state.sheets.length);
+    currentProjectName = name; state.openedFileName = filename; nameHint = "";
+    if(same) await markExported(filename); else recordRecent(filename, text, state.sheets.length);
+    icloudUnsent = false; renderSyncStatus();
     updateCurrentProjectLabel();
     setProjectNameInputs(); markProjectSaved();
     if(!opts.silent) showToast(`'${name}' 저장됨`);
@@ -3470,7 +3768,7 @@ function showImportError(headline, err, files){
 // 확인창이 막힌 환경(바로 false 가 돌아옴)에서는 '예'로 본다 — 사람이 0.04초 안에 '취소'를 누를 수는 없다
 function safeConfirm(msg){
   const t0 = performance.now(), r = confirm(msg);
-  return r || performance.now() - t0 > 40;
+  return r || performance.now() - t0 < 40;   // (예전에는 부등호가 반대라 '취소'를 눌러도 '예'로 처리됐다)
 }
 function concatBuffers(parts){
   const out = new Uint8Array(parts.reduce((n, b)=> n + b.byteLength, 0)); let o = 0;
@@ -3521,6 +3819,17 @@ async function readProjectFile(file){
 async function openProjectData(data, fileName, opts){
   opts = opts || {};
   if(!(await confirmSwitchAway({quietIfUnnamed:true}))) return false;
+  let fromLocal = !!opts.fromRecent;
+  if(fileName && !fromLocal && !opts.fileHandle){   // 이 기기에 더 새로 저장한 내용이 있으면 옛 파일로 덮지 않는다
+    const newer = await newerLocalCopy(fileName, data);
+    if(newer){
+      const pick = await askPick("이 기기에 더 새로운 내용이 있어요",
+        `'${recentKey(fileName)}'\n이 기기: ${whenText(newer.entry.savedAt)} 저장 · ${newer.entry.pages}페이지\n고른 파일: ${data.savedAt ? whenText(data.savedAt) + " 저장 · " : ""}${data.pages.length}페이지\n\n어느 쪽을 열까요? 다른 쪽도 '이전 저장본'에 남아요.`,
+        [{label:"이 기기의 새 내용", value:"local", primary:true}, {label:"고른 파일", value:"file"}, {label:"취소", value:null}]);
+      if(!pick) return false;
+      if(pick === "local"){ data = newer.data; fromLocal = true; }
+    }
+  }
   let recentText = null; try{ recentText = JSON.stringify(data); }catch(e){}
   try{
     await flushCurrentProject();
@@ -3535,7 +3844,10 @@ async function openProjectData(data, fileName, opts){
     else clearLink();
     updateCurrentProjectLabel();
     markProjectSaved();
-    if(recentText && fileName) recordRecent(fileName, recentText, state.sheets.length);
+    nameHint = "";
+    if(opts.oldVersion) state.savedSig = null;   // 이전 저장본은 저장하기를 누를 때까지 지금 저장본을 바꾸지 않는다
+    else if(recentText && fileName) await recordRecent(fileName, recentText, state.sheets.length, {keep:fromLocal, opened:true});
+    await loadUnsentFlag();
     closeLibrary();
     renderSyncStatus();
     const when = data.savedAt ? new Date(data.savedAt).toLocaleString("ko-KR", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
@@ -3621,6 +3933,8 @@ function renderSyncStatus(text){
   chip.classList.remove("warn");
   // 저장 실패만 알린다. '저장 중/저장됨' 같은 실시간 상태는 띄우지 않는다 (직접 저장할 때만 알림).
   if(text && /실패/.test(text)){ chip.hidden = false; chip.classList.add("warn"); chip.textContent = text; chip.onclick = openLibraryToICloud; return; }
+  // 아이패드·Safari: 앱에는 저장했지만 iCloud 파일은 아직 옛 내용일 때
+  if(icloudUnsent && currentProjectName && !hasFileLink()){ chip.hidden = false; chip.textContent = "iCloud로 보내기"; chip.title = "앱에는 저장돼 있어요. iCloud 파일에도 반영하려면 누르세요"; chip.onclick = ()=> saveProjectAsFile(currentProjectName); return; }
   chip.hidden = true;
 }
 async function reconnectFolder(){
@@ -3660,6 +3974,10 @@ async function writeLinkedFolderFile(interactive){
     if(!h) return false;
     if(!(await hasWritePermission(h, !!interactive))){ linkNeedsPermission = true; renderSyncStatus(); return false; }
     linkNeedsPermission = false;
+    if(!interactive && state.folderLink.mtime){   // 다른 기기에서 고친 새 파일을 자동 저장이 덮어쓰지 않게 먼저 물어본다
+      const cur = await h.getFile();
+      if(cur.size && cur.lastModified > state.folderLink.mtime + 1500){ setTimeout(checkLinkedFileNewer, 0); return false; }
+    }
     renderSyncStatus("iCloud 저장 중…");
     state.folderLink.mtime = await writeProjectToHandle(h, currentProjectName);
     markProjectSaved();
@@ -3806,9 +4124,13 @@ async function quickSave(){
     finally{ saveInFlight = false; }
     return;
   }
+  // 아이패드·Safari: 웹앱은 iCloud 파일을 직접 고칠 수 없다 → 앱 안의 같은 프로젝트에 바로 덮어쓰고, iCloud 파일은 한 번 눌러 보낸다
   let name = currentProjectName;
-  if(!name){ name = (prompt("프로젝트 이름을 정해 주세요", "") || "").trim(); if(!name) return; }
-  await saveProjectAsFile(name);
+  if(!name){
+    name = (prompt("프로젝트 이름을 정해 주세요", nameHint || "") || "").trim(); if(!name) return;
+    if(name !== nameHint && await recentEntry(name) && !safeConfirm(`'${name}' 프로젝트가 이미 있어요. 그 프로젝트에 덮어쓸까요?`)) return;
+  }
+  await saveInApp(name);
 }
 document.getElementById("quickSaveBtn").addEventListener("click", quickSave);
 document.addEventListener("keydown", (e)=>{
@@ -3849,7 +4171,7 @@ function renderICloudHint(){
   const el = document.getElementById("icloudHint"); if(!el) return;
   el.innerHTML = FS_ACCESS_SUPPORTED
     ? `<b>이 기기: 자동 저장</b> — iCloud Drive 안의 폴더(예: iCloud Drive/Music Lesson)를 연결하면, 열어 둔 프로젝트가 그 폴더에 자동으로 저장되고 아이패드에서 고친 최신본도 자동으로 불러옵니다.`
-    : `<b>이 기기: iCloud에서 열기 / 저장</b> — 열기는 파일 앱에서 iCloud Drive의 프로젝트를 고르면 되고, 저장은 공유 → <b>파일에 저장</b> → 같은 폴더 → 같은 이름이 있으면 <b>대치</b>. 맥의 Chrome 앱에서는 이 과정이 자동입니다.`;
+    : `<b>이 기기: iCloud에서 열기 / 저장</b> — <b>저장하기</b>를 누르면 이 기기 안의 같은 프로젝트에 바로 덮어씁니다. 맥에서도 이어 쓰려면 <b>iCloud로 보내기</b> → <b>파일에 저장</b> → 같은 폴더 → <b>대치</b>. 맥의 Chrome 앱에서는 이 과정이 자동입니다.`;
 }
 
 /* ============ 코드 인식 · 키 바꾸기 ============
@@ -4858,7 +5180,7 @@ function scopeLabel(scope){
   const n = scopeSheets(scope).length;
   return scope === "all" ? `전체 ${n}페이지` : scope === "song" ? `같은 곡 ${n}페이지` : `이 페이지(${state.currentIndex + 1}p)`;
 }
-if(location.hostname === "localhost") window.__mlsDebug = {pickSongTitle, titleSim, getKorWorker, findTitleCrops, titleFromFileName, cleanTitle, detectPdfTitle, ocrTitleOfSheet, fileToPages, ocrSheetTokens, pickChords, pdfPageTokens, getPdfDoc, pdfBuffers: ()=>pdfBuffers, getState: ()=>state, currentSheet: ()=>currentSheet(), getOcrWorker, parse: parseChord, fix: fixOcrChord, findStaves, grayOf, otsu};   // 로컬 테스트 전용
+if(location.hostname === "localhost") window.__mlsDebug = {pickSongTitle, titleSim, getKorWorker, findTitleCrops, titleFromFileName, cleanTitle, detectPdfTitle, ocrTitleOfSheet, fileToPages, ocrSheetTokens, pickChords, pdfPageTokens, getPdfDoc, pdfBuffers: ()=>pdfBuffers, getState: ()=>state, saveWork: (o)=>saveWork(o), idbGet, idbKeys, currentSheet: ()=>currentSheet(), getOcrWorker, parse: parseChord, fix: fixOcrChord, findStaves, grayOf, otsu};   // 로컬 테스트 전용
 function chordsInReadingOrder(sheets){
   const out = [];
   sheets.forEach(s=>{
@@ -6330,6 +6652,7 @@ async function handleIncomingFiles(fileList, {forceReplace, insertAt}={}){
     const before = pageSnap();
     pushPageUndo(replace && before.sheets.length ? `악보 ${newPages.length}페이지로 교체` : `악보 ${newPages.length}페이지 가져오기`, before);
     if(replace){
+      if(state.sheets.length) await snapNow("악보 교체 전");
       state.sheets = newPages;
       state.currentIndex = 0;
     } else {
@@ -12478,7 +12801,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.28-3";
+const APP_BUILD = "2026.12.29-1";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외
@@ -12490,8 +12813,8 @@ async function checkForUpdate(fromStartup){
     const key = "mls-reloaded-" + m[1];
     let already = false; try{ already = !!sessionStorage.getItem(key); }catch(err){}
     if(fromStartup && !already && performance.now() < 10000){
+      if(!(await saveWork({full:true}))){ showUpdateBanner(m[1]); return; }   // 저장이 안 되면 새로고침하지 않는다
       try{ sessionStorage.setItem(key, "1"); }catch(err){}
-      try{ await idbPut("state", state); }catch(err){}
       location.reload();
       return;
     }
@@ -12504,7 +12827,7 @@ function showUpdateBanner(ver){
   b.id = "updateBanner"; b.className = "updateBanner";
   b.innerHTML = `<span>새 버전이 있어요 (${escapeHtml(ver)})</span><button class="primary" id="updateNowBtn">지금 적용</button><button class="icon" id="updateLaterBtn">나중에</button>`;
   document.body.appendChild(b);
-  b.querySelector("#updateNowBtn").addEventListener("click", async ()=>{ try{ await idbPut("state", state); }catch(err){} location.reload(); });
+  b.querySelector("#updateNowBtn").addEventListener("click", async ()=>{ if(!(await saveWork({full:true})) && !safeConfirm("지금 작업을 이 기기에 저장하지 못했어요. 그래도 새로고침할까요?")) return; location.reload(); });
   b.querySelector("#updateLaterBtn").addEventListener("click", ()=> b.remove());
 }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") checkForUpdate(false); });
@@ -12512,6 +12835,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState 
 /* ============ Init ============ */
 async function init(){
   await loadState();
+  updateCurrentProjectLabel(); setProjectNameInputs();
   customFormTypes = (await idbGet("customFormTypes")) || [];
   customInstruments = (await idbGet("customInstruments")) || [];
   migrateKeyModel();
@@ -12537,6 +12861,7 @@ async function init(){
   renderKeyControls();
   renderSheet();
   checkRecovery().catch(err=> console.warn("recovery", err));
+  loadUnsentFlag().then(()=> renderSyncStatus()).catch(()=>{});
 
   document.getElementById("timbreSel").value = state.timbre;
   document.getElementById("drumKitSel").value = state.drumKit;

@@ -352,7 +352,7 @@
   body.zen .focusBar::-webkit-scrollbar{display:none;}
   body.zen .sheetTopBar{display:none !important;}
   body.zen .sheetViewport{padding-bottom:72px !important;}
-  .focusBar{transition:opacity .35s ease;} .focusBar.dim{opacity:.3;} .focusBar:hover, .focusBar:active, .focusBar:focus-within{opacity:1;}
+  .focusBar{transition:opacity .35s ease;} .focusBar.dim{opacity:.3;} .focusBar:active, .focusBar:has(:focus-visible){opacity:1;} @media (hover:hover){ .focusBar:hover{opacity:1;} }
   /* 겹침 정리: 곡 이름·쪽 번호는 Dock 에만, 위쪽 알약(성격이 다른 '곡 순서')은 그대로 */
   body.zen #performHead, body.focusMode #performHead{top:58px;}
   body.zen #performTitle, body.focusMode #performTitle{display:none;}
@@ -927,7 +927,7 @@
   /* ============ Worship 콘티 드로어 · 헤더 하이라이트 ============ */
   #songHL{display:none; align-items:center; gap:10px; min-width:0; flex:1; overflow:hidden; white-space:nowrap;}
   header.hasSong #songHL{display:flex;}
-  header.hasSong h1 .appTitle, header.hasSong h1 .logo-badge, header.hasSong #currentProjectLabel{display:none;}
+  header.hasSong h1 .appTitle, header.hasSong h1 .logo-badge{display:none;}
   #songHL .hlNo{font-size:13px; font-weight:800; color:var(--text-muted); font-variant-numeric:tabular-nums;}
   #songHL .hlTitle{font-size:17px; font-weight:800; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; min-width:60px;}
   #songHL .hlKey{font-size:15px; font-weight:800; padding:3px 11px; border-radius:var(--r-control, 10px); background:var(--accent); color:var(--on-accent); box-shadow:var(--glow);}
@@ -1157,7 +1157,19 @@
   .topToggle{font-size:11px; padding:5px 10px; color:var(--text-dim);}
   .topToggle.active{background:var(--panel-alt);}
   main.sheet-panel.toolsCollapsed .toolbar{display:none;}
-  main.sheet-panel.stripCollapsed .pageStrip{display:none;}
+  body.stripCollapsed .pageStrip, body.focusMode .pageStrip, body.zen .pageStrip{display:none !important;}
+  /* 곡 이름과 쪽 그림을 한 줄에. 송폼이 비어 있으면 그 줄은 없애고 ＋ 는 이 줄 끝으로 */
+  #topRow{display:flex; align-items:center; flex-shrink:0; min-width:0;}
+  body:not(.focusMode):not(.zen) #topRow > #setlistBar{flex:1 1 auto; min-width:0; border-bottom:0; padding-right:8px;}
+  #topRow > .pageStrip{flex:0 1 auto; min-width:0; max-width:52%; margin-left:auto; padding:4px 16px 4px 8px; gap:8px;}
+  #topRow > #setlistBar:empty + .pageStrip{max-width:100%; margin-left:0; padding-left:16px;}
+  #topRow .pageThumb{width:38px; height:50px;}
+  #topRow > #chipAdd{width:auto; padding:0 12px; margin:0 16px 0 auto; font-size:13px; font-weight:700;}
+  #topRow > #chipAdd::after{content:" 송폼";} #topRow > .pageStrip + #chipAdd{margin-left:0;}
+  body.stripCollapsed #topRow > .pageStrip + #chipAdd{margin-left:auto;}
+  body.focusMode #topRow > #chipAdd, body.zen #topRow > #chipAdd{display:none;}
+  #chipBar.none{display:none;}
+  body.hasChips #songHL .hlForm{display:none;}               /* 바로 아래 송폼 줄과 겹치므로 위에서는 뺀다 */
   #fitModeBtn{font-size:11px; padding:5px 10px;}
   #fitModeBtn.active{background:var(--sel-bg); color:var(--on-sel); border-color:var(--sel-bg);}
 
@@ -1206,10 +1218,18 @@
   .focusPages, .focusPen{display:none;}
   /* 전체화면: 하단 막대·펜 탭·페이지 탭이 악보를 덮지 않게 그만큼 비워 둔다 (비율이 잘리던 문제) */
   .app-layout.focusMode .sheetViewport{padding-bottom:calc(84px + var(--dock-space, 0px)) !important;}
-  .app-layout.focusMode.penOpen .sheetViewport{padding-left:78px !important;}
+  .app-layout.focusMode.penOpen .sheetViewport{padding-left:148px !important;}
   .app-layout.focusMode.pagesOpen .sheetViewport{padding-right:106px !important;}
   .app-layout.focusMode .focusPenBody, .app-layout.focusMode .focusPagesList{max-height:calc(100vh - 190px);}
   .fbHide{display:none !important;}
+  /* 전체화면: 이 곡의 송폼을 곡 이름 아래에 크게. 지금 부르는 곳을 탭해서 표시 */
+  #focusForm{display:none;}
+  body.focusMode #focusForm:not([hidden]), body.zen #focusForm:not([hidden]){position:fixed; z-index:57; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:max-content; max-width:96vw; box-sizing:border-box;}
+  #focusForm button{display:flex; align-items:center; min-height:44px; padding:0 .62em; border-radius:12px; font-size:var(--ff-fs, 24px); line-height:1; font-weight:800; white-space:nowrap; color:var(--text); background:color-mix(in srgb, var(--c) 26%, var(--panel)); border:2px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow:none;}
+  #focusForm button.past{opacity:.45;}
+  #focusForm button.cur{background:var(--accent); color:var(--on-accent); border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim);}
+  body.hasFocusForm.hasFocusForm.hasFocusForm.hasFocusForm .sheetViewport{padding-top:var(--ff-pad, 120px) !important;}
+  body.hasFocusForm.zen #performHead, body.hasFocusForm.focusMode #performHead{top:var(--ff-pad, 120px);}
   .app-layout.focusMode .focusBar{max-width:calc(100vw - 16px); flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; box-sizing:border-box;} .app-layout.focusMode .focusBar::-webkit-scrollbar{display:none;}
   .focusBar #focusExitBtn{flex:none; position:sticky; right:0;}
 
@@ -1243,24 +1263,22 @@
   }
   .focusPenTab{border-radius:0 12px 12px 0; order:2;}
   .focusPenBody{
-    display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 10px;
+    display:grid; grid-template-columns:44px 44px; justify-items:center; align-items:center; gap:6px; padding:12px 10px;
     background:var(--ink); color:var(--on-ink); border-radius:0 18px 18px 0; box-shadow:var(--shadow); order:1;
     max-height:92vh; overflow-y:auto;
   }
   .focusPen.collapsed .focusPenBody{display:none;}
   .focusPenBody button{
-    width:40px; height:40px; border-radius:50%; border:none; padding:0; font-size:16px;
+    width:44px; height:44px; min-width:44px; min-height:44px; border-radius:50%; border:none; padding:0; font-size:16px;
     background:color-mix(in srgb, var(--on-ink) 12%, transparent); color:var(--on-ink); display:flex; align-items:center; justify-content:center;
   }
   .focusPenBody button.active{background:var(--accent); color:var(--on-accent);}
-  .focusPenBody .fpSep{width:28px; height:1px; background:color-mix(in srgb, var(--on-ink) 20%, transparent);}
-  .focusPenBody .fpSwatch{width:24px; height:24px; border:2px solid transparent;}
-  .focusPenBody .fpSwatch.selected{border-color:var(--on-ink);}
+  .focusPenBody .fpSep{grid-column:1 / -1; width:72px; height:1px; background:color-mix(in srgb, var(--on-ink) 20%, transparent);}
+  .focusPenBody .fpSwatch{border:9px solid var(--ink); box-shadow:0 0 0 1px transparent;}
+  .focusPenBody .fpSwatch.selected{border-width:6px; box-shadow:0 0 0 2px var(--on-ink);}
   .focusPenBody .fpSize span{display:block; border-radius:50%; background:currentColor;}
-  .focusPenBody .fpSizeLabel{font-size:11px; font-weight:800; color:color-mix(in srgb, var(--on-ink) 75%, transparent);}
-  .focusPenBody input[type=range]{
-    writing-mode:vertical-lr; direction:rtl; width:28px; height:110px; accent-color:var(--accent);
-  }
+  .focusPenBody .fpSizeLabel{grid-column:1 / -1; font-size:12px; font-weight:800; color:color-mix(in srgb, var(--on-ink) 75%, transparent);}
+  .focusPenBody input[type=range]{grid-column:1 / -1; width:92px; height:36px; margin:0; accent-color:var(--accent);}
 
   /* 내보내기: 필기 포함 / 원본 */
   .exportVariant{display:flex; gap:4px; padding:4px; background:var(--panel-alt); border:1px solid var(--border); border-radius:999px; margin-bottom:12px;}
@@ -1300,9 +1318,11 @@
   .settingsPop{
     position:fixed; z-index:80; width:340px; max-width:94vw; padding:16px; display:flex; flex-direction:column; gap:12px;
     background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);
+    box-sizing:border-box; max-height:calc(var(--app-h, 100vh) - 24px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
   }
+  .settingsPop > *{flex-shrink:0;}
   .settingsPop h3{margin:0; font-size:13px; font-weight:800;}
-  .themeGrid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .themeGrid{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;}
   .themeCard{
     display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:8px; text-align:left;
     border-radius:12px; border:2px solid var(--border); background:var(--panel-alt); color:var(--text); cursor:pointer;
@@ -1351,8 +1371,11 @@
   #turnerKeyLabel{font-family:ui-monospace, Menlo, monospace; font-size:11px; color:var(--accent);}
 
   /* ============ 상단 바: 어떤 아이패드 폭에서도 다 보이게 ============
-   * 실시간 '자동 저장됨' 글자는 숨김 — 저장 확인은 직접 저장했을 때만 알림으로. */
-  #saveStatus{display:none !important;}
+   * 프로젝트 이름 · 저장됨 1:24 를 한 줄로 (자세한 상태는 길게 올려 보면 나온다) */
+  #projLine{display:flex; align-items:center; gap:5px; flex:0 1 auto; min-width:0; overflow:hidden; font-size:12px; color:var(--text-dim); white-space:nowrap;}
+  #projLine #saveStatus{margin:0; font-size:12px; color:var(--text-dim); flex:none; font-variant-numeric:tabular-nums;}
+  #projLine #currentProjectLabel:not(:empty) + #saveStatus::before{content:"· ";}
+  #projLine #saveStatus.bad{color:var(--danger); font-weight:700;}
   header{min-width:0; overflow:hidden;}
   header > button, header > .modeSwitch, header > h1{flex-shrink:0;}
   #currentProjectLabel{min-width:0; max-width:240px; overflow:hidden; text-overflow:ellipsis; flex-shrink:1;}
@@ -1374,7 +1397,7 @@
     #currentProjectLabel{max-width:130px;}
   }
   @media (max-width: 640px){
-    #currentProjectLabel{display:none;}
+    #currentProjectLabel{display:none;} #projLine #currentProjectLabel + #saveStatus::before{content:none;}
     header{margin-left:8px; margin-right:8px;}
   }
 
@@ -1527,9 +1550,6 @@
   :root[data-theme="pro"] ::-webkit-scrollbar-thumb{background:#3A352C; border-radius:6px; border:2px solid transparent; background-clip:padding-box;}
   :root[data-theme="pro"] ::-webkit-scrollbar-thumb:hover{background:#4A443A; background-clip:padding-box; border:2px solid transparent;}
   :root[data-theme="pro"] ::-webkit-scrollbar-track{background:transparent;}
-  /* 세로 펜 굵기 슬라이더(전체화면 트레이) */
-  .focusPenBody input[type=range]::-webkit-slider-runnable-track{height:auto; width:6px;}
-  .focusPenBody input[type=range]::-webkit-slider-thumb{margin-top:0; margin-left:-5px; width:20px; height:14px; background:linear-gradient(180deg, transparent 44%, var(--accent) 44%, var(--accent) 56%, transparent 56%), linear-gradient(90deg, #f5f7fa 0%, #cdd2da 46%, #9aa1ac 54%, #d9dde3 100%);}
   /* ===== 태블릿 최적화 (iPad mini ~ Pro 12.9, 터치) ===== */
   @media (pointer:coarse) and (min-width:744px){
     header{height:52px !important;}
@@ -1695,14 +1715,13 @@
     <span class="logo-badge">PRO</span>
   </h1>
   <div id="songHL" aria-live="polite"></div>
-  <div id="saveStatus">저장 준비 중…</div>
+  <div id="projLine"><div id="currentProjectLabel"></div><div id="saveStatus">저장 준비 중…</div></div>
   <button class="icon syncChip" id="syncStatus" hidden></button>
-  <div id="currentProjectLabel"></div>
-  <button class="panelToggle active" id="toggleLeftPanel" title="메트로놈 패널">
-    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+  <button class="panelToggle active" id="toggleLeftPanel" title="메트로놈 패널" aria-label="메트로놈 패널">
+    <svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l3.5 17h-13z"/><path d="M7 15h10"/><path d="M12 15 18.5 6"/></svg>
     <span class="btnLabel">메트로놈</span>
   </button>
-  <button class="panelToggle active" id="toggleRightPanel" title="노트 패널">
+  <button class="panelToggle active" id="toggleRightPanel" title="노트 패널" aria-label="노트 패널">
     <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
     <span class="btnLabel">노트</span>
   </button>
@@ -1711,10 +1730,11 @@
   </button>
 </header>
 
-<div id="setlistBar" aria-label="송리스트"></div>
+<div id="focusForm" role="group" aria-label="이 곡의 송폼" hidden></div>
+<div id="topRow"><div id="setlistBar" aria-label="송리스트"></div><div class="pageStrip" id="pageStrip"></div></div>
 <div id="chipBar" aria-label="송폼 칩 바">
   <div id="chipScroll"></div>
-  <button id="chipAdd" title="섹션 추가 · 편집">＋</button>
+  <button id="chipAdd" title="송폼 섹션 추가 · 편집 — Intro · Verse · Chorus 를 악보에 표시" aria-label="송폼 섹션 추가">＋</button>
 </div>
 <div id="chipPop" hidden></div>
 
@@ -1964,7 +1984,6 @@
       </div>
     </div>
 
-    <div class="pageStrip" id="pageStrip"></div>
     <div id="floatPop" aria-live="polite">
       <div class="fpSec" data-sec="select"><div class="fpRow"><span class="fpLbl">포인터</span><span id="fpPtr"></span></div><div style="font-size:11px; color:var(--text-muted);">선택: 코드·마커·텍스트를 눌러 고치거나 끌어 옮겨요. 아래는 레슨용 포인터예요.</div></div>
       <div class="fpSec" data-sec="pen"><div class="fpRow"><span class="fpLbl">색</span><span id="fpPenColors"></span></div><div class="fpRow"><span class="fpLbl">굵기</span><span id="fpPenWidth"></span><span class="fpVal" id="fpPenVal">3px</span></div></div>
@@ -2008,7 +2027,8 @@
         <div class="zoomCtl" data-zoom-ctl data-btn-class="icon" title="악보 크기 (％를 좌우로 끌어도 돼요)"></div>
         <button class="icon stepBtn" id="focusStepBtn" title="두 쪽 보기에서 넘기는 단위">넘김 2쪽</button>
         <button class="icon spreadBtn" id="focusSpreadBtn" title="한 쪽 보기 ↔ 두 쪽 보기"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/></svg>1쪽</button>
-        <button class="icon" id="focusFitBtn" title="폭 맞춤 ↔ 한 장 전체 보기 (악보를 두 번 탭해도 바뀌어요)">↔ 폭맞춤</button>
+        <button class="icon" id="focusFitBtn" title="지금 보기 방식 — 누르면 한 장 전체 보기 ↔ 폭 맞춤 (악보를 두 번 탭해도 바뀌어요)">↕ 전체 보기</button>
+        <button class="icon" id="focusFormBtn" hidden title="송폼 크게 보기 켜기/끄기" aria-pressed="true">송폼</button>
         <button class="icon glockBtn" id="focusLockBtn" title="제스처 잠금 — 스와이프로 페이지·곡이 넘어가지 않게 (페달·키보드는 그대로)"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/></svg></button>
         <button class="icon" id="focusExitBtn">✕ 나가기</button>
       </div>
@@ -2375,10 +2395,11 @@ let objectUrls = [];
 
 /* ---------- Save / Load ---------- */
 let saveTimer=null, saveSince=0;
+function setSaveStatus(txt, full, bad){ const e = document.getElementById("saveStatus"); e.textContent = txt === "준비 완료" ? "" : txt; e.dataset.ready = "1"; e.title = full || txt; e.classList.toggle("bad", !!bad); }
 function scheduleSave(){
   clearTimeout(saveTimer);
   if(!saveTimer) saveSince = Date.now();
-  document.getElementById("saveStatus").textContent = "저장 중…";
+  setSaveStatus("저장 중…");
   saveTimer = setTimeout(doSave, Date.now() - saveSince > 3000 ? 0 : 800);   // 쉬지 않고 필기해도 3초를 넘기지 않는다
 }
 /* PDF 에서 가져온 쪽은 이미지(blob)를 보기 전에는 만들지 않는다 → 원본 PDF 를 같이 저장해 두지 않으면 다음 날 열었을 때 안 본 쪽이 사라진다 */
@@ -2644,7 +2665,7 @@ async function doSave(){
       statusText += " · 동기화 실패";
     }
   }
-  document.getElementById("saveStatus").textContent = statusText;
+  setSaveStatus(ok ? "저장됨 " + new Date().toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit", hour12:false}) : "저장 실패", statusText, !ok || /실패/.test(statusText));
   scheduleFolderAutosave();
   schedulePrepareShareFile();
 }
@@ -6635,14 +6656,16 @@ async function handleIncomingFiles(fileList, {forceReplace, insertAt}={}){
     let newPages = [];
     const SONG_PAL = SONG_COLORS;
     let prevCol = replace ? null : ((state.sheets[(insertAt == null ? state.sheets.length : insertAt) - 1] || {}).songColor || null);
+    let songNo = replace ? 0 : computeContiSongs().length;      // 여러 장을 한꺼번에 올려도 번호가 이어진다
     for(const f of files){
       const pg = await fileToPages(f); if(!pg.length) continue;
       let fileTitle = titleFromFileName(f.name);
-      if(!fileTitle || GENERIC_NAME_RE.test(fileTitle)) fileTitle = "붙여넣은 악보 " + (computeContiSongs().length + 1);
+      if(!fileTitle || GENERIC_NAME_RE.test(fileTitle)) fileTitle = "붙여넣은 악보 " + (songNo + 1);
       // 곡이 시작되는 페이지: 첫 페이지, 그리고 앞 페이지와 다른 큰 제목이 맨 위에 있는 페이지
       const norm = t=> (t || "").toLowerCase().replace(/\s+/g, "");
       let lastT = null; const starts = [];
       pg.forEach((x, k)=>{ const t = x._title; if(k === 0 || (t && norm(t) !== norm(lastT))) starts.push(k); if(t) lastT = t; });
+      songNo += starts.length;
       starts.forEach((a, si)=>{
         const b = si + 1 < starts.length ? starts[si + 1] : pg.length;
         const col = SONG_PAL[(SONG_PAL.indexOf(prevCol) + 1) % SONG_PAL.length]; prevCol = col;
@@ -8553,10 +8576,11 @@ document.addEventListener("keydown", (e)=>{ if(e.key === "Escape" && document.ge
 
 /* ---------- 멘트 페이지 (간증 · 말씀 · 멘트용 글 페이지) ----------
  * 악보 없이 글만 적는 빈 종이 또는 오선지. 글은 페이지 이미지로 그려 넣으므로 필기 · 두 쪽 보기 · 내보내기 · 보관함이 악보와 똑같이 동작하고,
- * 원래 글은 sheet.memo 에 남아 언제든 다시 고칠 수 있다: {gid, part, style:"blank"|"staff", title, text, size}
+ * 원래 글은 sheet.memo 에 남아 언제든 다시 고칠 수 있다: {gid, part, style:"blank"|"staff", title, text, size, auto}
+ * auto: 글 양에 맞춰 한 장을 채우는 가장 큰 글자 (한 장에 안 들어가면 64 로 다음 장에 이어진다)
  * 한 장이 넘는 글은 같은 gid 의 다음 장으로 이어진다 (모든 장이 전체 글을 갖는다). */
 const MEMO_W = 1400, MEMO_H = 1980, MEMO_X = 120, MEMO_FONT = "'Noto Sans KR','Apple SD Gothic Neo',sans-serif";
-const MEMO_SIZES = [36, 42, 48, 56, 64, 76, 90], MEMO_STAFF_GAP = 15, MEMO_STAFF_PITCH = 182, MEMO_DRAFT_KEY = "mls-memo-draft";
+const MEMO_SIZES = [36, 42, 48, 56, 64, 70, 76, 82, 90, 100, 110], MEMO_STAFF_GAP = 15, MEMO_STAFF_PITCH = 182, MEMO_DRAFT_KEY = "mls-memo-draft";
 const memoFontPx = (m)=> m.style === "staff" ? Math.min(m.size, 64) : m.size;
 const memoTop = (m, part)=> part === 0 && m.title ? 250 : 130;
 const memoLineH = (m)=> m.style === "staff" ? MEMO_STAFF_PITCH : Math.round(m.size * 1.65);
@@ -8580,6 +8604,13 @@ function memoPagesOf(m){                                 // 글 → 장마다 �
   const lines = memoWrap(g, m.text.replace(/\r/g, "").replace(/\s+$/, ""), MEMO_W - MEMO_X * 2), pages = [];
   do { pages.push(lines.splice(0, memoCap(m, pages.length))); } while(lines.length);
   return pages;
+}
+function memoAutoSize(m){
+  const list = MEMO_SIZES.filter(s=> s >= 64 && (m.style !== "staff" || s <= 64)).reverse();
+  if(!m.text.trim()) return 64;
+  const g = document.createElement("canvas").getContext("2d"), words = m.text.split(/\s+/);
+  return list.find(size=>{ const t = Object.assign({}, m, {size}); g.font = `500 ${memoFontPx(t)}px ${MEMO_FONT}`;
+    return words.every(w=> g.measureText(w).width <= MEMO_W - MEMO_X * 2) && memoPagesOf(t).length === 1; }) || 64;
 }
 function drawMemoPage(m, lines, part, k){
   const c = document.createElement("canvas"); c.width = Math.round(MEMO_W * k); c.height = Math.round(MEMO_H * k);
@@ -8657,20 +8688,22 @@ async function commitMemo(m, where, opts){                  // opts.quiet: 말�
 function openMemoEditor(sheet){
   if(document.getElementById("memoOv")) return;
   const editing = !!(sheet && sheet.memo), gid = editing ? sheet.memo.gid : "new";
-  let m = editing ? Object.assign({}, sheet.memo) : {gid:uid(), style:"blank", title:"", text:"", size:48};
+  let m = editing ? Object.assign({}, sheet.memo) : {gid:uid(), style:"blank", title:"", text:"", size:64, auto:true};
   let where = "song", draft = null;
   try{ draft = JSON.parse(localStorage.getItem(MEMO_DRAFT_KEY) || "null"); }catch(e){}
   const restored = !!(draft && draft.gid === gid);
-  const orig = JSON.stringify([m.style, m.title, m.text, m.size]);
-  if(restored) ["style", "title", "text", "size"].forEach(k=>{ if(draft[k] != null) m[k] = draft[k]; });
-  const dirty = ()=> JSON.stringify([m.style, m.title, m.text, m.size]) !== orig;
+  const sigOf = ()=> JSON.stringify([m.style, m.title, m.text, m.auto ? "auto" : m.size]), orig = sigOf();
+  // 펜슬로 쓴 글이 얹힌 페이지는 글자 크기를 저절로 바꾸지 않는다 (필기와 어긋나지 않게). [자동]을 직접 누르면 맞춘다
+  let hold = editing && state.sheets.some(s=> s.memo && s.memo.gid === gid && (s.annotations || []).length);
+  if(restored) ["style", "title", "text", "size", "auto"].forEach(k=>{ if(draft[k] != null) m[k] = draft[k]; });
+  const dirty = ()=> sigOf() !== orig;
   const ov = document.createElement("div");
   ov.id = "memoOv"; ov.className = "libraryOverlay ctOv"; ov.style.cssText = "justify-content:center; align-items:center; z-index:90;";
   ov.innerHTML = `<div class="ctBox memoBox">
     <div class="ctHead"><b>${ssIcon("memo")}${editing ? "멘트 고치기" : "멘트 페이지 만들기"}</b><button type="button" class="icon memoX" title="닫기" aria-label="닫기">✕</button></div>
     <div class="memoOpts">
       <div class="memoSeg" role="group" aria-label="종이"><button type="button" data-style="blank">빈 페이지</button><button type="button" data-style="staff">오선지</button></div>
-      <div class="memoSeg" role="group" aria-label="글자 크기"><button type="button" data-size="-1" aria-label="글자 작게">가−</button><button type="button" data-size="1" aria-label="글자 크게">가＋</button></div>
+      <div class="memoSeg" role="group" aria-label="글자 크기"><button type="button" data-size="-1" aria-label="글자 작게">가−</button><button type="button" data-size="1" aria-label="글자 크게">가＋</button><button type="button" data-auto title="글 양에 맞춰 한 장을 꽉 채우는 크기로">자동</button></div>
       <div class="memoSeg"><button type="button" data-talk="editor"></button></div>
       ${!editing && state.sheets.length ? `<div class="memoSeg" role="group" aria-label="넣을 자리"><button type="button" data-where="song" title="지금 곡이 끝난 다음에 콘티의 한 순서로 넣어요">이 곡 다음에</button><button type="button" data-where="page" title="지금 곡 안에서, 보고 있는 페이지 바로 다음에 넣어요">이 페이지 다음에</button></div>` : ""}
     </div>
@@ -8689,6 +8722,7 @@ function openMemoEditor(sheet){
   const ask = ()=>{ talkCut(); if(!dirty() || confirm("적은 내용을 저장하지 않고 닫을까요?")) close(); };
   const draw = ()=>{
     if(closed) return;
+    if(m.auto && !hold) m.size = memoAutoSize(m);
     const pages = memoPagesOf(m), top = prev.scrollTop;
     prev.replaceChildren(...pages.map((l, i)=>{
       const c = drawMemoPage(m, l, i, 0.5), o = editing && state.sheets.find(s=> s.memo && s.memo.gid === gid && s.memo.part === i);
@@ -8701,13 +8735,15 @@ function openMemoEditor(sheet){
   const sync = ()=>{
     ov.querySelectorAll("[data-style]").forEach(b=>{ const on = b.dataset.style === m.style; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     ov.querySelectorAll("[data-where]").forEach(b=>{ const on = b.dataset.where === where; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    draw();
     const max = m.style === "staff" ? MEMO_SIZES.indexOf(64) : MEMO_SIZES.length - 1, i = MEMO_SIZES.indexOf(m.size);
     q('[data-size="-1"]').disabled = i <= 0; q('[data-size="1"]').disabled = i >= max;
-    draw();
+    { const ab = q("[data-auto]"); ab.classList.toggle("on", !!m.auto); ab.setAttribute("aria-pressed", !!m.auto); }
   };
+  q("[data-auto]").addEventListener("click", ()=>{ m.auto = true; hold = false; sync(); });
   ov.querySelectorAll("[data-style]").forEach(b=> b.addEventListener("click", ()=>{ m.style = b.dataset.style; if(m.style === "staff") m.size = Math.min(m.size, 64); sync(); }));
   ov.querySelectorAll("[data-where]").forEach(b=> b.addEventListener("click", ()=>{ where = b.dataset.where; sync(); }));
-  ov.querySelectorAll("[data-size]").forEach(b=> b.addEventListener("click", ()=>{ const i = MEMO_SIZES.indexOf(m.size) + (+b.dataset.size); if(MEMO_SIZES[i]) m.size = MEMO_SIZES[i]; sync(); }));
+  ov.querySelectorAll("[data-size]").forEach(b=> b.addEventListener("click", ()=>{ const i = MEMO_SIZES.indexOf(m.size) + (+b.dataset.size); if(MEMO_SIZES[i]) m.size = MEMO_SIZES[i]; m.auto = false; sync(); }));
   ti.addEventListener("input", ()=>{ m.title = ti.value.trim(); later(); });
   ta.addEventListener("input", ()=>{ m.text = ta.value; later(); });
   const say = memoEditorSink(ta, q(".memoWrite"));
@@ -8724,7 +8760,7 @@ function openMemoEditor(sheet){
   q(".memoOk").addEventListener("click", ok); q(".memoCancel").addEventListener("click", ask); q(".memoX").addEventListener("click", ask);
   ov.addEventListener("keydown", (e)=>{ if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing){ e.preventDefault(); ok(); } });
   ctOvKeys(ov, ask);
-  sync(); memoFontsReady(m).then(draw);
+  sync(); memoFontsReady(m).then(()=>{ if(!closed) sync(); });
   if(restored) showToast("쓰다 만 멘트를 이어서 불러왔어요", {ms:2500});
   (editing ? ta : ti).focus();                            // 누른 동작 안에서 바로 포커스해야 아이패드 키보드가 올라온다
 }
@@ -10229,7 +10265,7 @@ function applyZoom(){
   fb.textContent = state.fitMode === "page" ? "↕ 전체 보기" : "↔ 폭 맞춤";
   fb.classList.toggle("active", state.fitMode === "page");
   const ff = document.getElementById("focusFitBtn");
-  if(ff){ ff.textContent = state.fitMode === "page" ? "↔ 폭맞춤" : "↕ 한 장"; }   // 누르면 바뀔 쪽을 보여 준다
+  if(ff){ ff.textContent = fb.textContent; }   // 작업 화면과 똑같이 지금 보기 방식을 보여 준다
 }
 document.getElementById("fitModeBtn").addEventListener("click", toggleFitMode);
 document.getElementById("focusFitBtn").addEventListener("click", toggleFitMode);
@@ -10751,7 +10787,7 @@ let focusMode = false;
 function fitFocusBar(){
   const bar = document.getElementById("focusBar"); if(!bar) return;
   const cs = getComputedStyle(bar); if(cs.display === "none") return;
-  const opt = ["#focusMiniDots", "#focusBpmLabel", "#focusSongLbl", "[data-key-ctl]", "#focusStepBtn", "#focusSpreadBtn", "#focusFitBtn", "#focusLockBtn"].map(q=> bar.querySelector(q)).filter(Boolean);
+  const opt = ["#focusMiniDots", "#focusBpmLabel", "#focusSongLbl", "[data-key-ctl]", "#focusStepBtn", "#focusSpreadBtn", "#focusFitBtn", "[data-zoom-ctl]", "#focusLockBtn", "#focusFormBtn"].map(q=> bar.querySelector(q)).filter(Boolean);
   opt.forEach(e=> e.classList.remove("fbHide"));
   for(const e of opt){ if(bar.scrollWidth <= bar.clientWidth + 1) break; e.classList.add("fbHide"); }
 }
@@ -10772,7 +10808,7 @@ function setFocusMode(on){
   document.body.classList.toggle("focusMode", on);
   document.querySelector(".app-layout").classList.toggle("focusMode", on);
   document.getElementById("focusModeBtnLabel").textContent = on ? "종료" : "전체화면";
-  if(on){ renderFocusPages(); renderFocusPen(); }
+  if(on){ state.focusPenOpen = false; renderFocusPages(); renderFocusPen(); }   // 연주는 늘 펜 도구를 접은 채로 시작
   closeSongPalette(); closeZoomPop(); closeSettings();
   applyTheme();
   loadZoomForMode();
@@ -11826,7 +11862,7 @@ document.getElementById("edgeTabRight").addEventListener("click", ()=>{ state.ri
 function applyTopBarsUI(){
   const main = document.querySelector("main.sheet-panel");
   main.classList.toggle("toolsCollapsed", !state.toolsOpen);
-  main.classList.toggle("stripCollapsed", !state.stripOpen);
+  document.body.classList.toggle("stripCollapsed", !state.stripOpen);
   const tb = document.getElementById("toggleToolsBtn"), sb = document.getElementById("toggleStripBtn");
   tb.textContent = state.toolsOpen ? "도구 ▴" : "도구 ▾";
   sb.textContent = state.stripOpen ? "페이지 ▴" : "페이지 ▾";
@@ -11921,7 +11957,7 @@ document.getElementById("settingsBtn").addEventListener("click", (e)=>{
   renderSettingsPop(p);
   document.body.appendChild(p);
   const r = e.currentTarget.getBoundingClientRect();
-  p.style.top = (r.bottom + 8) + "px";
+  p.style.top = (r.bottom + 8) + "px"; p.style.maxHeight = `calc(var(--app-h, 100vh) - ${Math.round(r.bottom + 20)}px)`;   // 넘치면 창 안에서 스크롤
   p.style.left = Math.max(8, Math.min(window.innerWidth - p.offsetWidth - 8, r.right - p.offsetWidth)) + "px";
   setTimeout(()=> document.addEventListener("pointerdown", function off(ev){
     if(!ev.target.closest("#settingsPop") && !ev.target.closest("#settingsBtn")){ closeSettings(); document.removeEventListener("pointerdown", off, true); }
@@ -12829,7 +12865,9 @@ function collectChips(){
 }
 function renderChipBar(){
   chipItems = collectChips(); chipScroll.innerHTML = "";
-  if(!chipItems.length){ const e = document.createElement("span"); e.className = "chipEmpty"; e.textContent = "＋ 를 눌러 Intro · Verse · Chorus 같은 섹션을 악보에 표시하세요"; chipScroll.appendChild(e); return; }
+  { const none = !chipItems.length, bar = document.getElementById("chipBar"), add = document.getElementById("chipAdd"), home = none ? document.getElementById("topRow") : bar;
+    document.body.classList.toggle("hasChips", !none); bar.classList.toggle("none", none); if(add.parentElement !== home) home.appendChild(add); add.hidden = none && !state.sheets.length; }
+  if(!chipItems.length) return;
   chipItems.forEach((it, i)=>{
     const c = document.createElement("button"); c.type = "button"; c.className = "secChip"; c.dataset.i = i;
     c.innerHTML = `<span class="cd" style="background:${it.color || "var(--accent)"}"></span>${escapeHtml(it.text)}`;
@@ -12991,6 +13029,40 @@ function setSpread(on){
 function spreadResync(){ const was = !!document.getElementById("sheetStage2"), now = spreadOn() && !!state.sheets[state.currentIndex + 1]; if(was !== now || document.getElementById("sheetViewport").classList.contains("spread") !== spreadOn()) renderSpreadCompanion(); syncSpreadBtns(); }
 window.addEventListener("resize", ()=>{ spreadResync(); requestAnimationFrame(()=>requestAnimationFrame(spreadResync)); setTimeout(spreadResync, 300); });
 
+/* ---------- 연주 화면 송폼 ---------- 곡마다 지금 부르는 곳은 이 기기에서만, 앱을 켜 둔 동안 기억한다 */
+let focusFormOn = true; try{ focusFormOn = localStorage.getItem("mls-focus-form") !== "0"; }catch(e){}
+const focusFormAt = new Map();
+let focusFormSig = "";
+function renderFocusForm(){
+  const box = document.getElementById("focusForm"), btn = document.getElementById("focusFormBtn"); if(!box || !btn) return;
+  const full = document.body.classList.contains("focusMode") || document.body.classList.contains("zen");
+  const sg = full && state.sheets.length ? currentSong() : null, form = (sg && sg.form) || [];
+  btn.hidden = !form.length; btn.classList.toggle("active", focusFormOn); btn.setAttribute("aria-pressed", focusFormOn);
+  const show = focusFormOn && form.length > 0; box.hidden = !show; document.body.classList.toggle("hasFocusForm", show);
+  if(!show){ focusFormSig = ""; return; }
+  const key = (state.sheets[sg.pages[0]] || {}).id, at = focusFormAt.has(key) ? focusFormAt.get(key) : -1, sig = JSON.stringify([key, at, form.map(f=> [f.label, f.color])]);
+  if(sig !== focusFormSig){
+    focusFormSig = sig; box.replaceChildren(...form.map((f, i)=>{
+      const b = document.createElement("button"); b.type = "button"; b.textContent = f.label; b.style.setProperty("--c", f.color || "var(--accent)");
+      b.className = i === at ? "cur" : i < at ? "past" : ""; if(i === at) b.setAttribute("aria-current", "true");
+      b.title = "지금 부르는 곳으로 표시 (한 번 더 누르면 지움)";
+      b.addEventListener("click", (e)=>{ e.stopPropagation(); haptic(8); if(at === i) focusFormAt.delete(key); else focusFormAt.set(key, i); renderFocusForm(); });
+      return b; }));
+  }
+  fitFocusForm();
+}
+function fitFocusForm(){                                  // 되도록 크게, 두 줄을 넘지 않게
+  const box = document.getElementById("focusForm"); if(!box || box.hidden) return;
+  const sb = document.getElementById("setlistBar"), r = sb && sb.childElementCount && getComputedStyle(sb).position === "fixed" ? sb.getBoundingClientRect() : null;
+  box.style.top = r && r.height ? Math.round(r.bottom + 8) + "px" : "calc(max(10px, env(safe-area-inset-top)) + 4px)";
+  const max = window.innerWidth < 700 ? 20 : 28;
+  for(let fs = max; fs >= 14; fs -= 2){ box.style.setProperty("--ff-fs", fs + "px"); const n = new Set(Array.from(box.children, b=> b.offsetTop)).size; if(n <= (fs > 22 ? 1 : 2)) break; }
+  document.documentElement.style.setProperty("--ff-pad", Math.round(box.getBoundingClientRect().bottom + 10) + "px");
+}
+document.getElementById("focusFormBtn").addEventListener("click", ()=>{ focusFormOn = !focusFormOn; try{ localStorage.setItem("mls-focus-form", focusFormOn ? "1" : "0"); }catch(e){} renderFocusForm(); });
+(function(){ const u = updateSongHL; updateSongHL = function(){ const r = u.apply(this, arguments); renderFocusForm(); return r; };
+  let was = ""; new MutationObserver(()=>{ const n = document.body.classList.contains("focusMode") + "/" + document.body.classList.contains("zen"); if(n !== was){ was = n; renderFocusForm(); setTimeout(fitFocusForm, 300); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});
+  window.addEventListener("resize", ()=>{ fitFocusForm(); setTimeout(fitFocusForm, 300); }); })();
 function updateDockLabels(){
   const sg = currentSong(); let t = songLabel(sg);
   if(sg){ const extra = [sg.keyInfo && sg.keyInfo.short, sg.bpm && sg.bpm + " BPM"].filter(Boolean).join(" / "); if(extra) t += ` (${extra})`; }
@@ -13002,7 +13074,8 @@ function updateDockLabels(){
   const els = ()=> [document.getElementById("focusBar")];
   const wake = ()=>{ els().forEach(e=> e && e.classList.remove("dim")); clearTimeout(t); t = setTimeout(()=>{ if(document.body.classList.contains("zen") || document.body.classList.contains("focusMode")) els().forEach(e=> e && e.classList.add("dim")); }, 3000); };
   ["pointermove","pointerdown","touchstart","keydown"].forEach(ev=> document.addEventListener(ev, wake, {passive:true, capture:true}));
-  new MutationObserver(wake).observe(document.body, {attributes:true, attributeFilter:["class"]});
+  const mode = ()=> document.body.classList.contains("zen") + "/" + document.body.classList.contains("focusMode");
+  let was = mode(); new MutationObserver(()=>{ const n = mode(); if(n !== was){ was = n; wake(); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});   // 화면이 바뀔 때만 (다른 까닭으로 class 가 자꾸 다시 쓰인다)
   wake();
 })();
 /* ============ 화면 회전 · 크기 변화: 높이를 실제 보이는 높이로 맞춘다 ============
@@ -13026,7 +13099,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-2";
+const APP_BUILD = "2026.12.29-3";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외
@@ -13103,7 +13176,7 @@ async function init(){
   updateMarkerShapeBtn();
   setUiMode(state.uiMode || "studio");
 
-  document.getElementById("saveStatus").textContent = "준비 완료";
+  setSaveStatus("준비 완료");
 
   await initLocalFolder();
   setTimeout(syncSongLibFromFolder, 1500);

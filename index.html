@@ -13196,7 +13196,7 @@ function fitFocusForm(){                                  // 되도록 크게, �
   const sb = document.getElementById("setlistBar"), r = sb && sb.childElementCount && getComputedStyle(sb).position === "fixed" ? sb.getBoundingClientRect() : null;
   box.style.top = r && r.height ? Math.round(r.bottom + 8) + "px" : "calc(max(10px, env(safe-area-inset-top)) + 4px)";
   const max = window.innerWidth < 700 ? 20 : 28;
-  for(let fs = max; fs >= 14; fs -= 2){ box.style.setProperty("--ff-fs", fs + "px"); const n = new Set(Array.from(box.children, b=> b.offsetTop)).size; if(n <= (fs > 22 ? 1 : 2)) break; }
+  for(let fs = max; fs >= 14; fs -= 2){ box.style.setProperty("--ff-fs", fs + "px"); const tops = Array.from(box.children, b=> b.offsetTop), n = new Set(tops).size; if(n <= (fs > 22 ? 1 : 2) && tops[tops.length - 1] === tops[tops.length - 2]) break; }   // "자동"만 다음 줄로 떨어지지 않게
   document.documentElement.style.setProperty("--ff-pad", Math.round(box.getBoundingClientRect().bottom + 10) + "px");
 }
 document.getElementById("focusFormBtn").addEventListener("click", ()=>{ focusFormOn = !focusFormOn; try{ localStorage.setItem("mls-focus-form", focusFormOn ? "1" : "0"); }catch(e){} renderFocusForm(); });
@@ -13239,7 +13239,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-5";
+const APP_BUILD = "2026.12.29-6";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

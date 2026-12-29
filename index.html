@@ -7511,7 +7511,7 @@ function showSongCtx(sg, x, y){
   document.body.appendChild(m);
   const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x)) + "px"; m.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y)) + "px";
 }
-["pointerdown", "scroll", "resize", "blur"].forEach(t=> window.addEventListener(t, (e)=>{ if(e.target && e.target.closest && e.target.closest("#songCtx")) return; closeSongCtx(); }, true));
+["pointerdown", "scroll", "resize", "blur"].forEach(t=> window.addEventListener(t, (e)=>{ if(t === "blur" && e.target !== window) return; if(e.target && e.target.closest && e.target.closest("#songCtx")) return; closeSongCtx(); }, true));   // ⋯ 단추가 초점을 잃는 blur 로 닫으면 Chrome 에서 메뉴를 눌러도 반응이 없다
 document.addEventListener("keydown", (e)=>{ if(e.key === "Escape") closeSongCtx(); });
 function bindSongCtx(el, getSong){
   el.addEventListener("contextmenu", (e)=>{ e.preventDefault(); const sg = getSong(); if(sg) showSongCtx(sg, e.clientX, e.clientY); });
@@ -13263,7 +13263,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-7";
+const APP_BUILD = "2026.12.29-8";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

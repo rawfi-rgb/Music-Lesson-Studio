@@ -1076,6 +1076,11 @@
   .ytFoot{display:flex; align-items:center; gap:8px;} .ytFoot .ytSrc{flex:1; min-width:0; font-size:12.5px; color:var(--text-dim); line-height:1.4;}
   #ytOv .ytFoot .ytOk{background:var(--note-red-deep, var(--accent)); border-color:var(--note-red-deep, var(--accent)); color:#fff;} .ytFoot .ytOk:disabled{opacity:.45;}
   @media (max-width:520px){ .ytItem img{width:92px; height:52px;} .ytFoot{flex-wrap:wrap;} .ytFoot .ytSrc{flex-basis:100%;} .ytFoot button{flex:1;} }
+  .lfSlot{display:flex; flex-direction:column; gap:12px;} .lfSlot:empty{display:none;}
+  .lfList{display:flex; flex-direction:column; gap:2px; max-height:212px; overflow:auto;} .lfList:empty{display:none;} #ytOv .lfList .ytItem{min-height:52px;} #ytOv .lfList .ytItem.on{border-color:var(--accent);}
+  #ytOv .lfGo{background:var(--note-red-deep, var(--accent)); border-color:var(--note-red-deep, var(--accent)); color:#fff;} .lfGo:disabled{opacity:.6;}
+  .ytSec > summary{cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:14px; font-weight:800;} .ytSec > summary::before{content:"▸"; margin-right:8px;} .ytSec[open] > summary::before{content:"▾";} .ytSec > summary::-webkit-details-marker{display:none;}
+  .ytSec > *:not(summary){margin-bottom:12px;} .ytSec > .ytPlayer{margin-left:auto; margin-right:auto;} .ytSlot:empty, .ytSlot2:empty{margin:0 !important;}
   .askBox{width:min(440px, calc(100vw - 32px)); display:flex; flex-direction:column; gap:12px;} .askBtns{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;} .askBtns button{min-height:42px; padding:0 16px; font-weight:800;}
   .slRow{display:grid; grid-template-columns:1fr auto 1fr auto; gap:8px; margin-top:9px; align-items:end;}
   .slRow label{margin:0; font-size:9px; letter-spacing:.08em; color:var(--text-muted); font-weight:800; display:flex; flex-direction:column; gap:3px;}
@@ -7454,7 +7459,7 @@ function showSongCtx(sg, x, y){
   const all = computeContiSongs(), i = all.findIndex(x=> x.pages[0] === sg.pages[0]);
   { const ms = sg.pages.map(k=> state.sheets[k]).find(s=> s && s.memo); if(ms) add("멘트 고치기…", "", ()=> openMemoEditor(ms)); }
   if(!isMemoSong(sg)) add("악보 바꾸기…", "", ()=> openReplaceSong(sg));
-  if(!isMemoSong(sg)) add("유튜브에서 송폼…", "", ()=> openYtForm(sg));
+  if(!isMemoSong(sg)) add("송폼 자동으로 채우기…", "", ()=> openYtForm(sg));
   add("✎ 제목 바꾸기", "", ()=>{ const t = window.prompt("곡 제목", sg.name || ""); if(t !== null){ state.sheets[sg.pages[0]].songName = t.trim() || null; scheduleSave(); updateSongHL(); if(document.getElementById("contiPanel")) renderContiBody(); try{ renderSetlistBar(); }catch(e){} } });
   if(i >= 0 && all.length > 1){
     const lb = document.createElement("div"); lb.className = "ctxLbl"; lb.textContent = "몇 번째로 옮길까요?"; m.appendChild(lb);
@@ -7670,7 +7675,7 @@ function openReplaceSong(sg0){
 function openSongForm(p){
   if(p.querySelector(".slNewForm")) return;
   const f = document.createElement("div"); f.className = "slNewForm";
-  f.innerHTML = `<input class="slInp" data-f="t" placeholder="곡 제목"><div class="row"><input class="slInp" data-f="k" placeholder="Key (G, Am…)"><input class="slInp" data-f="b" type="number" min="20" max="300" placeholder="BPM"></div><textarea class="slInp" data-f="n" rows="2" placeholder="멘트 · 연결 메모"></textarea><div class="row"><button type="button" class="slMini" data-f="x">취소</button><button type="button" class="slMini" data-f="yt">추가하고 유튜브 송폼</button><button type="button" class="slEdit on" data-f="ok">추가</button></div>`;
+  f.innerHTML = `<input class="slInp" data-f="t" placeholder="곡 제목"><div class="row"><input class="slInp" data-f="k" placeholder="Key (G, Am…)"><input class="slInp" data-f="b" type="number" min="20" max="300" placeholder="BPM"></div><textarea class="slInp" data-f="n" rows="2" placeholder="멘트 · 연결 메모"></textarea><div class="row"><button type="button" class="slMini" data-f="x">취소</button><button type="button" class="slMini" data-f="yt">추가하고 송폼 자동으로</button><button type="button" class="slEdit on" data-f="ok">추가</button></div>`;
   p.insertBefore(f, p.querySelector(".slFoot")); f.querySelector('[data-f="t"]').focus();
   const q = k=> f.querySelector(`[data-f="${k}"]`);
   q("x").addEventListener("click", ()=> f.remove());
@@ -7687,7 +7692,7 @@ function openSongForm(p){
   };
   q("ok").addEventListener("click", ()=> addSong(false)); q("yt").addEventListener("click", ()=> addSong(true));
 }
-/* ============ 유튜브에서 송폼 가져오기 ============
+/* ============ 송폼 자동으로 채우기 (가사 · 유튜브) ============
  * 유튜브는 곡의 구성(벌스 · 코러스 …)을 따로 알려 주지 않는다. 올린 사람이 설명 · 챕터에 적어 둔 영상에만 있다.
  * 그래서 ① 설명 글에 적힌 섹션만 골라 오고 ② 없으면 없다고 말하고, 영상을 들으며 섹션 단추를 눌러 직접 표시한다.
  * 결과는 songMeta.form(콘티의 송폼 칩)에 넣고, 어느 영상이었는지는 songMeta.yt = {id, marks?:[{label,color,t}]} 에 남긴다. */
@@ -7816,6 +7821,186 @@ async function ytSearch(q){
   const ids = (j.items || []).map(x=> x.id && x.id.videoId).filter(Boolean); if(!ids.length) return [];
   const by = new Map((await ytVideos(ids)).map(v=> [v.id, v])); return ids.map(i=> by.get(i)).filter(Boolean);
 }
+/* ---- 가사로 송폼 추정 ----
+ * LRCLIB(누구나 쓰는 무료 가사 시간표, 키 없음)에서 제목으로 가사의 '시간'과 '반복'만 읽어 섹션을 가려낸다. 가사 글은 화면에도 프로젝트에도 남기지 않는다.
+ * 원리: 되풀이되는 묶음 = 코러스 / 음절 수가 같은 다른 가사 = 벌스 2 / 코러스 뒤에 처음 나오는 묶음 = 브릿지 / 노래가 비는 자리 = 간주. 어디까지나 추정이다. */
+const lfNorm = (s)=> String(s || "").normalize("NFKC").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function lfSim(a, b){                                              // 두 줄이 얼마나 같은 말인지 (두 글자씩 겹치는 비율)
+  if(a === b) return 1; if(a.length < 2 || b.length < 2) return 0;
+  const m = new Map(); for(let i = 0; i < a.length - 1; i++){ const k = a.substr(i, 2); m.set(k, (m.get(k) || 0) + 1); }
+  let c = 0; for(let i = 0; i < b.length - 1; i++){ const k = b.substr(i, 2), n = m.get(k) || 0; if(n){ c++; m.set(k, n - 1); } }
+  return 2 * c / (a.length + b.length - 2);
+}
+const lfMed = (a)=>{ if(!a.length) return 0; const s = a.slice().sort((x, y)=> x - y); return s[s.length >> 1]; };
+/* rows = [{t, x}] (x 가 비면 노래가 멈춘 자리, t 가 null 이면 시간 없음), stanza = 빈 줄로 나뉜 가사(있으면), → [{key, n, t, rep}] */
+function lyricForm(rows, stanza, dur, title){
+  const reps = [], idOf = (n)=>{ let b = -1, bs = 0; reps.forEach((p, i)=>{ const s = lfSim(p, n); if(s > bs){ bs = s; b = i; } }); if(bs >= 0.72) return b; reps.push(n); return reps.length - 1; };
+  const L = [];
+  rows.forEach(r=>{
+    const n = lfNorm(r.x);
+    if(!n || (/^\s*(작사|작곡|편곡|lyrics?|composed?|written|produced)[^:：]{0,12}[:：]/i.test(r.x))){ if(L.length && L[L.length - 1].stop === undefined && !n) L[L.length - 1].stop = r.t; return; }
+    L.push({t:r.t, id:idOf(n), len:n.length});
+  });
+  const N = L.length; if(N < 4) return [];
+  const T = L.every(l=> typeof l.t === "number"), tn = lfNorm(title);
+  const hasTitle = tn.length > 1 ? reps.map(p=> p.includes(tn)) : [];
+  /* 줄마다 끝나는 시각 → 노래가 비는 자리 */
+  let med = 0;
+  if(T){
+    const span = L.map((l, i)=> i + 1 < N ? L[i + 1].t - l.t : 0).filter(x=> x > 0.3); med = lfMed(span);
+    L.forEach((l, i)=>{
+      const nx = i + 1 < N ? L[i + 1].t : (dur || l.t + med), same = L.map((m, k)=> m.id === l.id && k !== i && k + 1 < N && m.stop === undefined ? L[k + 1].t - m.t : 0).filter(x=> x > 0.3 && x < med * 2.2);
+      const typ = same.length ? lfMed(same) : med * 1.15;
+      l.end = l.stop !== undefined && l.stop > l.t && l.stop - l.t < Math.max(typ * 2.2, 14) ? l.stop : Math.min(nx, l.t + typ * (l.stop !== undefined || i + 1 === N || nx - l.t > typ * 2.2 + 3 ? 1 : 99));
+      l.gap = i + 1 < N ? Math.max(0, nx - l.end) : 0;
+    });
+  }
+  const rest = (i)=> T && L[i].gap >= Math.max(7, med * 0.9);        // i 줄 뒤가 간주
+  /* 나눌 자리에 점수를 매긴다 */
+  const vote = new Float64Array(N + 1), hard = new Uint8Array(N + 1); hard[0] = hard[N] = 1;
+  for(let i = 0; i < N - 1; i++) if(rest(i)) hard[i + 1] = 1;
+  let st = false;
+  if(stanza && stanza.length > 1){                                  // 빈 줄로 나뉜 가사가 있으면 그 자리를 믿는다
+    let p = 0; stanza.forEach((para, k)=>{ let first = true; para.forEach(x=>{ const n = lfNorm(x); if(!n) return; let q = p; while(q < Math.min(N, p + 4) && lfSim(reps[L[q].id], n) < 0.6) q++; if(q < N && q < p + 4){ if(first && k && q){ vote[q] += 5; st = true; } first = false; p = q + 1; } }); });
+  }
+  for(let i = 0; i < N; i++) for(let j = i + 2; j < N; j++){
+    if(L[i].id !== L[j].id || (i && L[i - 1].id === L[j - 1].id)) continue;
+    let k = 0; while(j + k < N && k < j - i && L[i + k].id === L[j + k].id) k++;
+    if(k < 2 || new Set(L.slice(i, i + k).map(l=> l.id)).size < 2) continue;
+    const w = (st ? 0.15 : 1) * Math.min(1, k / 4); vote[i] += w; vote[j] += w; vote[i + k] += w; vote[j + k] += w;
+  }
+  if(T) for(let i = 0; i < N - 1; i++){ const s = L[i + 1].t - L[i].t; if(s > med * 1.6) vote[i + 1] += 0.4; }
+  const top = Math.max(1, ...vote), pen = (k, d)=> (k === 1 ? 2.6 : k === 2 ? 1.1 : k === 3 ? 0.5 : k <= 8 ? 0 : (k - 8) * 0.7) + (T && d > 50 ? (d - 50) / 15 : 0) + 0.9;
+  const best = [0], from = [0];
+  for(let b = 1; b <= N; b++){
+    best[b] = -1e9;
+    for(let a = b - 1; a >= 0; a--){ const v = best[a] + (hard[b] ? 0 : 4 * vote[b] / Math.max(top, st ? 5 : 3)) - pen(b - a, T ? L[b - 1].end - L[a].t : 0); if(v > best[b]){ best[b] = v; from[b] = a; } if(hard[a]) break; }
+  }
+  let S = []; for(let b = N; b > 0; b = from[b]) S.unshift({a:from[b], b});
+  const seq = (s)=> L.slice(s.a, s.b).map(l=> l.id), key = (s)=> seq(s).join(",");
+  const root = (q)=>{ for(let k = 1; k <= q.length / 2; k++) if(q.length % k === 0 && q.every((x, i)=> x === q[i % k])) return k; return q.length; };   // 같은 말을 되풀이하는 묶음의 한 바퀴
+  S = S.flatMap(s=>{ const k = root(seq(s)), n = (s.b - s.a) / k; return n > 1 && k >= 3 ? Array.from({length:n}, (_, i)=> ({a:s.a + i * k, b:s.a + (i + 1) * k})) : [s]; });
+  const near = (a, b)=> a.length === b.length && a.length > 1 && a.reduce((p, v, i)=> p + Math.abs(v - b[i]), 0) / a.reduce((p, v)=> p + v, 0) <= 0.14;
+  /* 늘 붙어 다니는 두 묶음은 하나로 (반씩 나뉜 벌스 · 코러스) */
+  for(let again = true; again;){
+    again = false; const K = S.map(key), cnt = {}; K.forEach(k=> cnt[k] = (cnt[k] || 0) + 1);
+    for(let i = 0; i + 1 < S.length && !again; i++){
+      const x = K[i], y = K[i + 1]; if(x === y || cnt[x] < 2 || cnt[x] !== cnt[y] || S[i + 1].b - S[i].a > 8 || rest(S[i].b - 1)) continue;
+      const len = (s)=> L.slice(s.a, s.b).map(l=> l.len), la = len(S[i]), lb = len(S[i + 1]);
+      const alike = la.length === lb.length && la.reduce((p, v, q)=> p + Math.abs(v - lb[q]), 0) <= la.length * 1.2;
+      if(!alike && S.some((s, q)=> K[q] !== x && K[q] !== y && near(len(s), la))) continue;     // 다른 벌스와 같은 멜로디면 벌스 + 프리코러스이니 그대로 둔다
+      if(!alike && T && L[S[i + 1].b - 1].end - L[S[i].a].t > 32) continue;
+      let ok = true; K.forEach((k, q)=>{ if(k === x && (K[q + 1] !== y || rest(S[q].b - 1))) ok = false; }); if(!ok) continue;
+      const out = []; for(let q = 0; q < S.length; q++){ if(K[q] === x){ out.push({a:S[q].a, b:S[q + 1].b}); q++; } else out.push(S[q]); } S = out; again = true;
+    }
+  }
+  /* 같은 묶음끼리 */
+  const lcs = (p, q)=>{ const d = new Array(q.length + 1).fill(0); for(const x of p){ let u = 0; for(let j = 1; j <= q.length; j++){ const w = d[j]; d[j] = x === q[j - 1] ? u + 1 : Math.max(d[j], d[j - 1]); u = w; } } return d[q.length]; };
+  const same = (p, q)=>{ const a = Math.min(p.length, q.length), b = Math.max(p.length, q.length); return lcs(p, q) / (a >= 3 ? Math.max(a, b - 2) : b); };
+  const G = []; S.forEach(s=>{ const q = seq(s); let g = G.find(g=> g.all.some(p=> same(p, q) >= 0.6)); if(!g){ g = {q, n:0, at:[], all:[]}; G.push(g); } g.all.push(q); s.g = g; g.n++; g.at.push(S.indexOf(s)); });
+  const prof = (g)=>{ const s = S[g.at[0]]; return L.slice(s.a, s.b).map(l=> l.len); };
+  const words = (g, h)=> lcs(g.q, h.q) / Math.max(g.q.length, h.q.length) >= 0.45 && Math.abs(g.q.length - h.q.length) <= 1;
+  const tune = (g, h)=>{                                            // 음절 수가 줄마다 비슷하면 같은 멜로디로 본다
+    if(words(g, h)) return true;
+    let a = prof(g), b = prof(h); if(a.length > b.length) [a, b] = [b, a];
+    return near(a, b) || (a.length >= 4 && b.length === a.length * 2 && near(a, b.slice(0, a.length)) && near(a, b.slice(a.length)));
+  };
+  /* 코러스 고르기 */
+  let C = null, cs = -1e9;
+  G.forEach(g=>{
+    if(g.q.length < 2 || G.length < 2) return;
+    const s = g.n + (g.q.some(i=> hasTitle[i]) ? 1.5 : 0) - (g.at[0] === 0 ? 2 : 0) - G.filter(h=> h !== g && h.at[0] < g.at[0] && tune(g, h)).length * 1.5 - (g.at[0] / S.length > 0.6 ? 2 : 0) + (g.at[g.at.length - 1] >= S.length - 2 ? 0.5 : 0);
+    if(g.n >= 2 && s > cs){ cs = s; C = g; }
+  });
+  const head = S.length > 1 && S[0].b - S[0].a === 1 ? 1 : 0;       // 첫 줄 하나만 떨어진 것은 건너뛰고 본다
+  if(C && C.at[0] <= head && C.at[C.at.length - 1] < S.length - 1 && (head || !C.q.some(i=> hasTitle[i]))){ const g = G.find(g=> g !== C && g.at[0] > head && g.q.length >= 2 && !g.q.every(i=> C.q.includes(i)) && !tune(g, C)); if(g) C = g; }   // 되풀이가 맨 처음 묶음뿐이면 벌스를 두 번 부른 것
+  const c0 = C ? C.at[0] : S.length, V = [], turnsBefore = (i)=> C ? C.at.filter((x, k)=> x < i && C.at[k + 1] !== x + 1).length : 0;
+  G.forEach(g=>{
+    if(g === C){ g.k = "chorus"; return; }
+    const first = g.at[0], sub = C && g.q.every(i=> C.q.includes(i));
+    const d = T ? L[S[first].b - 1].end - L[S[first].a].t : 99;
+    if(sub && g.q.length <= C.q.length){ g.k = g.q.length <= 2 || g.q.length < C.q.length / 1.5 ? "tag" : "chorus"; return; }
+    if(V.some(v=> words(g, v)) || (V.some(v=> tune(g, v)) && !(C && first > c0 && (turnsBefore(first) > 1 || !C.at.some(i=> i > first))))){ g.k = "verse"; V.push(g); return; }          // 가사가 다른 묶음은 코러스가 두 번 지나갔거나 뒤에 더 없으면 벌스가 아니라 브릿지
+    const before = C && g.at.every(i=> S[i + 1] && S[i + 1].g === C);
+    if(first < c0){
+      if(first === 0 && g.n === 1 && S.length > 2 && g.q.length <= 2 && d < 16 && c0 > 1){ g.k = "intro"; return; }
+      if(before && V.length && first > 0) { g.k = "prechorus"; return; }
+      g.k = "verse"; V.push(g); return;
+    }
+    if(C && c0 === 0 && g.q.length >= 4 && (!V.length || Math.abs(V[0].q.length - g.q.length) <= 1) && C.at.includes(first + 1)){ g.k = "verse"; V.push(g); return; }       // 코러스로 시작하는 곡의 벌스들
+    if(first === S.length - 1 && g.q.length <= 3) g.k = "outro";
+    else if(root(g.q) === 1 && (g.q.length === 1 || !T || d / g.q.length < 9)) g.k = "tag";
+    else g.k = C ? "bridge" : "verse";
+    if(g.k === "verse") V.push(g);
+  });
+  if(!G.some(g=> g.k === "bridge")){ const g = G.find(g=> g.k === "tag" && !(C && g.q.every(i=> C.q.includes(i))) && root(g.q) < g.q.length); if(g) g.k = "bridge"; }   // 되풀이 한 줄이 이 곡의 유일한 새 묶음이면 브릿지
+  /* 이름 · 번호 · 간주 */
+  const out = [], num = {verse:[], bridge:[]};
+  if(T && L[0].t >= 5 && S[0].g.k !== "intro") out.push({key:"intro", n:"", t:0});
+  S.forEach((s, i)=>{
+    const k = s.g.k, id = key(s), t = T ? (i === 0 && k === "intro" ? 0 : L[s.a].t) : null, D = T ? L[s.b - 1].end - L[s.a].t : 0, p = out[out.length - 1], n = "";
+    const r = root(seq(s)), turns = k === "chorus" || k === "verse" ? 1 : (s.b - s.a) / r, small = k !== "chorus" && k !== "verse" ? D < 22 : T && D < 14;
+    if(k === "verse" && p && p.key === "verse" && T && !p.two && p.id !== id && p.D < 20 && D < 20){ p.two = true; p.id += "|" + id; }          // 짧은 두 도막 = 벌스 하나
+    else if(p && p.key === k && small && (p.id === id || (p.g === s.g && k !== "verse" && k !== "chorus"))){ p.rep = p.id === id ? p.rep + turns : 1; p.id = p.id === id ? id : ""; }
+    else out.push({key:k, n, t, id, D, g:s.g, rep:turns, q:seq(s)});
+    if(i + 1 < S.length && rest(s.b - 1)) out.push({key:"interlude", n:"", t:L[s.b - 1].end});
+  });
+  out.forEach(o=>{ const z = num[o.key]; if(!z || !o.q) return; let q = z.findIndex(y=> lcs(y, o.q) / Math.max(y.length, o.q.length) >= 0.75); if(q < 0) q = z.push(o.q) - 1; o.n = q + 1; });
+  Object.keys(num).forEach(k=>{ if(num[k].length < 2) out.forEach(o=>{ if(o.key === k) o.n = ""; }); });
+  const e = L[N - 1].end; if(T && dur && dur - e >= 8 && out[out.length - 1].key !== "outro") out.push({key:"outro", n:"", t:e});
+  return out.map(o=> ({key:o.key, n:o.n, t:o.t, rep:o.rep || 1}));
+}
+/* 제목 → [{title, artist, album, dur, timed, items:[{label,color,t}]}] 잘 맞는 순서로. 가사는 돌려주지 않는다.
+ * 한국 곡이 영어 제목으로만 올라 있는 일이 많아(낮은 곳으로 = To the Lowest Place), 애플 음악 검색(무료 · 키 없음)으로 다른 제목을 알아내 한 번 더 찾는다. */
+const LF_WHO = {위러브:"welove", 마커스:"markers", 어노인팅:"anointing", 예수전도단:"ywam", 제이어스:"jus", 히즈윌:"hiswill", 아이자야:"isaiah6tyone"};
+const lfCut = (x)=> String(x || "").normalize("NFKC").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s[-–—]\s.*$/, "").replace(/\s+/g, " ").trim();
+async function lfGet(url){
+  const r = await fetch(url, {credentials:"omit"});
+  if(r.status === 429 || r.status === 503) throw new Error("가사 서비스가 잠시 붐벼요. 조금 뒤에 다시 눌러 주세요.");
+  if(!r.ok) throw new Error(`가사 서비스에서 읽지 못했어요 (${r.status}).`);
+  return r.json();
+}
+async function lfFind(title){
+  const raw = String(title || "").normalize("NFKC").trim();
+  const base = raw.replace(/^\d{1,2}[.)]\s*/, "").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").split(/\s*[/|]\s*/)[0].replace(/([가-힣])\s+[A-G][#b♯♭]?m?(?:\s*(?:key|키))?\s*$/, "$1").replace(/\s+/g, " ").trim() || raw;
+  if(!base) return [];
+  const want = lfNorm(base), words = base.split(" "), who = (n, a)=>{ const x = lfNorm(a); return n.length > 1 && (x.includes(LF_WHO[n] || n) || lfSim(n, x) > 0.3); };
+  const parts = (x)=>{ const n = lfCut(x); return [n, (n.match(/[가-힣][가-힣0-9\s,.!?'’]*/) || [""])[0], n.replace(/[가-힣]+/g, " ")].map(lfNorm).filter(p=> p.length > 1); };
+  const fit = (t, a)=> Math.max(0, ...parts(t).map(p=> p === want || (want.startsWith(p) && who(want.slice(p.length), a)) || (want.endsWith(p) && who(want.slice(0, -p.length), a)) ? 3 : want.startsWith(p) && p.length >= 3 && p.length / want.length > 0.6 ? 2 : p.startsWith(want) ? 2 : p.includes(want) && want.length > 2 ? 1 : lfSim(p, want) > 0.75 ? 2 : 0));
+  const out = [];
+  const take = (arr, f)=> (Array.isArray(arr) ? arr : []).forEach(x=>{
+    const v = f(x); if(!v || x.instrumental || /\b(inst|instrumental|mr|karaoke)\b|반주/i.test(x.trackName)) return;
+    const c = lfRead(x, base); if(!c) return;
+    const s = v * 2 + (c.timed ? 1.5 : 0) + (c.chorus ? 1 : 0) + (c.para ? 0.3 : 0), k = out.findIndex(o=> Math.abs(o.c.dur - c.dur) < 4 && (lfSim(lfNorm(o.c.artist), lfNorm(c.artist)) > 0.4 || lfSim(lfNorm(o.c.title), lfNorm(c.title)) > 0.6));
+    if(k < 0) out.push({c, s}); else if(s > out[k].s) out[k] = {c, s};
+  });
+  let err = null;
+  try{
+    take(await lfGet("https://lrclib.net/api/search?" + new URLSearchParams({q:base})), x=> fit(x.trackName, x.artistName));
+    if(!out.length && words.length > 1) take(await lfGet("https://lrclib.net/api/search?" + new URLSearchParams({q:words.slice(0, -1).join(" ")})), x=> fit(x.trackName, x.artistName) >= 3 ? 3 : 0);
+  }catch(e){ err = e; }
+  if(out.filter(o=> o.c.timed).length < 3 && !(err && /붐벼요/.test(err.message))) try{
+    const hits = ((await lfGet("https://itunes.apple.com/search?" + new URLSearchParams({term:base, country:"US", lang:"ko_kr", media:"music", entity:"song", limit:"8"}))).results || []).filter(h=> h.trackName && h.artistName);
+    const lead = hits[0] ? lfNorm(lfCut(hits[0].trackName)) : "", use = [];
+    hits.forEach((h, i)=>{                                          // 첫 결과와 그 곡의 다른 버전, 제목이 그대로 맞는 곡만
+      const f = i === 0 ? 2.8 : fit(h.trackName, h.artistName) >= 3 ? 3 : lfSim(lfNorm(lfCut(h.trackName)), lead) > 0.6 ? 2.6 : 0, d = h.trackTimeMillis / 1000;
+      if(f && !out.some(o=> o.c.timed && Math.abs(o.c.dur - d) < 4) && !use.some(u=> Math.abs(u.d - d) < 3 && u.h.artistName === h.artistName)) use.push({h, f, d});
+    });
+    for(const u of use.slice(0, 4)) take(await lfGet("https://lrclib.net/api/search?" + new URLSearchParams({track_name:lfCut(u.h.trackName), artist_name:lfCut(u.h.artistName)})), x=> lfSim(lfNorm(lfCut(x.trackName)), lfNorm(lfCut(u.h.trackName))) > 0.6 || parts(x.trackName).some(p=> parts(u.h.trackName).includes(p)) ? u.f + (Math.abs(x.duration - u.d) < 4 ? 0.2 : 0) : 0);
+  }catch(e){ if(!err && /붐벼요/.test(e.message)) err = e; }
+  if(!out.length && err) throw err;
+  return out.sort((a, b)=> b.s - a.s).map(o=> o.c).slice(0, 8);
+}
+const lfParas = (x)=>{ const p = String(x || "").replace(/\r/g, "").split(/\n\s*\n+/).map(s=> s.split("\n").map(l=> l.trim()).filter(Boolean)).filter(a=> a.length); return p.length > 2 ? p : null; };
+const LF_KEY = {intro:"인트로", verse:"벌스", prechorus:"프리코러스", chorus:"코러스", bridge:"브릿지", interlude:"간주", outro:"아웃트로", tag:"태그"};
+const lfItems = (a)=> a.map(o=>{ const ft = findFormType(o.key); return {label:LF_KEY[o.key] + (o.n ? " " + o.n : "") + (o.rep > 1 ? " ×" + o.rep : ""), color:(ft && ft.color) || null, t:o.t === null ? null : Math.round(o.t * 10) / 10}; });
+function lfRead(x, title){
+  const rows = []; String(x.syncedLyrics || "").split("\n").forEach(l=>{ const m = l.match(/^\s*((?:\[\d+:\d+(?:[.:]\d+)?\]\s*)+)(.*)$/); if(m) (m[1].match(/\d+:\d+(?:[.:]\d+)?/g) || []).forEach(c=>{ const p = c.split(/[:.]/); rows.push({t:+p[0] * 60 + +p[1] + (p[2] ? +("0." + p[2]) : 0), x:m[2].trim()}); }); });
+  rows.sort((a, b)=> a.t - b.t);
+  const para = lfParas(x.plainLyrics), timed = rows.filter(r=> r.x).length >= 4, dur = +x.duration || 0, ko = (String(x.trackName).match(/[가-힣][가-힣\s]*/) || [title])[0];
+  const got = lyricForm(timed ? rows : String(x.plainLyrics || "").split("\n").map(l=> ({t:null, x:l.trim()})), para, dur, ko);
+  return got.filter(o=> o.key !== "intro" && o.key !== "outro").length < 2 ? null : {title:x.trackName || "", artist:x.artistName || "", album:x.albumName || "", dur, timed, para:!!para, chorus:got.some(o=> o.key === "chorus"), items:lfItems(got)};
+}
 /* ---- 창 ---- */
 function openYtForm(sg0){
   if(document.getElementById("ytOv") || !sg0) return;
@@ -7824,36 +8009,49 @@ function openYtForm(sg0){
   let vid = null, marks = [], src = "", player = null, timer = 0, dur = 0, dead = false, busy = 0;
   const ov = document.createElement("div"); ov.id = "ytOv"; ov.className = "libraryOverlay ctOv"; ov.style.cssText = "justify-content:center; align-items:center; z-index:90;";
   ov.innerHTML = `<div class="ctBox ytBox">
-    <div class="ctHead"><b>${ssIcon("search")}유튜브에서 송폼</b><span class="rsCur">${escapeHtml(String(sg0.no).padStart(2, "0"))} · ${escapeHtml(sg0.name || "곡 " + sg0.no)}</span><button type="button" class="icon ctX ytX" title="닫기" aria-label="닫기">✕</button></div>
+    <div class="ctHead"><b>${ssIcon("search")}송폼 자동으로 채우기</b><span class="rsCur">${escapeHtml(String(sg0.no).padStart(2, "0"))} · ${escapeHtml(sg0.name || "곡 " + sg0.no)}</span><button type="button" class="icon ctX ytX" title="닫기" aria-label="닫기">✕</button></div>
     <div class="ytBody">
-      <div class="ytRow"><input type="search" class="slibSearch ytQ" placeholder="곡 제목" aria-label="곡 제목" autocomplete="off" value="${escapeHtml(sg0.name || "")}"><button type="button" class="ytFind">유튜브에서 찾기</button></div>
+      <div class="ytRow"><input type="search" class="slibSearch ytQ" placeholder="곡 제목" aria-label="곡 제목" autocomplete="off" value="${escapeHtml(sg0.name || "")}"><button type="button" class="lfGo">자동으로 찾기</button></div>
+      <div class="lfList"></div><div class="lfSlot"></div>
+      <details class="ytSec"><summary>유튜브 영상으로 맞추기</summary>
+      <div class="ytRow"><button type="button" class="ytFind">유튜브에서 찾기</button></div>
       <label class="ytOpt"><input type="checkbox" class="ytTab" checked>섹션이 적힌 연주 영상 위주로 찾기 (제목 뒤에 TAB을 붙여요)</label>
       <div class="ytList"></div>
       <div class="ytRow"><input type="url" class="slibSearch ytUrl" placeholder="고른 영상의 링크" aria-label="유튜브 영상 링크" autocomplete="off"><button type="button" class="ytPaste">${ssIcon("clipboard")}붙여넣기</button></div>
       <div class="ytPlayer" hidden></div>
-      <div class="ytLbl">영상 설명에 섹션이 적혀 있으면</div>
-      <textarea class="ytTxt" aria-label="영상 설명" placeholder="설명이나 챕터 목록을 복사해 붙여넣으세요. 섹션만 골라 와요."></textarea>
-      <div class="ytMsg" role="status"></div><div class="ytSkip"></div>
+      <div class="ytLbl">영상 설명이나 가사가 있으면</div>
+      <textarea class="ytTxt" aria-label="영상 설명이나 가사" placeholder="영상 설명, 챕터 목록, 가사 전체 중 하나를 붙여넣으세요. 섹션만 골라내고 글은 저장하지 않아요."></textarea>
+      <div class="ytSlot"><div class="ytMsg" role="status"></div></div><div class="ytSkip"></div>
       <div class="ytLbl ytTapLbl">안 적혀 있으면, 들으면서 섹션이 시작될 때 누르기</div>
       <div class="ytTap"></div>
-      <div class="ytMarks"></div>
+      <div class="ytSlot2"><div class="ytMarks"></div></div>
       <details class="ytKeyBox"><summary>이 창 안에서 바로 검색하기 (선택)</summary>구글 클라우드에서 만든 YouTube Data API 키를 넣으면 유튜브로 나가지 않고 여기서 찾고, 고른 영상의 설명도 자동으로 읽어요. 키는 이 기기에만 저장돼요.
         <div class="ytRow"><input type="search" class="slibSearch ytKeyInp" placeholder="AIza…" aria-label="YouTube Data API 키" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="ytKeySave">저장</button><button type="button" class="ytKeyDel">지우기</button></div></details>
+      </details>
     </div>
     <div class="ytFoot"><span class="ytSrc"></span><button type="button" class="ytNo">취소</button><button type="button" class="ytOk" disabled>송폼에 넣기</button></div>
   </div>`;
   document.body.appendChild(ov);
-  const $ = (c)=> ov.querySelector(c), msg = $(".ytMsg"), list = $(".ytList");
+  const $ = (c)=> ov.querySelector(c), msg = $(".ytMsg"), list = $(".ytList"), mk = $(".ytMarks"), sec = $(".ytSec");
+  let recs = [], rec = null, lfBusy = 0;                            // 자동으로 찾은 후보들 · 지금 쓰는 것
+  const place = ()=>{ const y = sec.open; (y ? $(".ytSlot") : $(".lfSlot")).appendChild(msg); (y ? $(".ytSlot2") : $(".lfSlot")).appendChild(mk); };
+  sec.addEventListener("toggle", place); place();
   const say = (t, warn)=>{ msg.textContent = t || ""; msg.classList.toggle("warn", !!warn); };
   const close = ()=>{ dead = true; clearInterval(timer); try{ player && player.destroy(); }catch(e){} ov.remove(); };
   ctOvKeys(ov, close);
   $(".ytX").addEventListener("click", close); $(".ytNo").addEventListener("click", close);
   const now = ()=>{ try{ const t = player && player.getCurrentTime ? player.getCurrentTime() : null; return typeof t === "number" && isFinite(t) ? t : null; }catch(e){ return null; } };
   const timed = ()=> marks.length > 0 && marks.every(m=> m.t !== null && m.t !== undefined);
-  const SRC = {text:"붙여넣은 글에 적힌 섹션", api:"영상 설명에 적힌 섹션", tap:"직접 누른 섹션", mix:"글에 적힌 섹션을 고친 것", saved:"지난번에 넣은 섹션"};
-  const checkLen = ()=>{ if(dur > 0 && timed() && marks[marks.length - 1].t > dur + 2) say(`적힌 시간(${ytClock(marks[marks.length - 1].t)})이 이 영상 길이(${ytClock(dur)})보다 길어요. 다른 영상의 설명일 수 있어요.`, true); };
+  const SRC = {text:"붙여넣은 글에 적힌 섹션", api:"영상 설명에 적힌 섹션", tap:"직접 누른 섹션", mix:"고친 섹션", saved:"지난번에 넣은 섹션", auto:"가사가 되풀이되는 자리로 추정", lyric:"붙여넣은 가사로 추정"};
+  const checkLen = ()=>{
+    if(rec && src === "auto" && dur > 0 && rec.timed && Math.abs(rec.dur - dur) > 4){                       // 고른 영상과 길이가 맞는 음원이 있으면 그것으로 바꾼다
+      const o = recs.find(r=> r.timed && Math.abs(r.dur - dur) <= 4); if(o){ useRec(o); say(`영상 길이(${ytClock(dur)})에 맞는 음원으로 바꿨어요. 순서를 확인해 주세요.`); }
+      else say(`이 영상(${ytClock(dur)})은 찾은 음원(${ytClock(rec.dur)})과 길이가 달라요. 순서와 시간이 다를 수 있어요.`, true);
+      return;
+    }
+    if(dur > 0 && timed() && marks[marks.length - 1].t > dur + 2) say(`적힌 시간(${ytClock(marks[marks.length - 1].t)})이 이 영상 길이(${ytClock(dur)})보다 길어요. 다른 영상의 설명일 수 있어요.`, true); };
   const draw = ()=>{
-    const box = $(".ytMarks"); box.innerHTML = "";
+    const box = mk; box.innerHTML = "";
     marks.forEach((m, i)=>{
       const r = document.createElement("div"); r.className = "ytMark";
       r.innerHTML = `<span class="cd" style="background:${m.color || "var(--accent)"}"></span><button type="button" class="tm" title="여기부터 듣기">${m.t === null || m.t === undefined ? "" : ytClock(m.t)}</button><button type="button" class="nm" title="이름 바꾸기">${escapeHtml(m.label)}</button><button type="button" class="rm" aria-label="${escapeHtml(m.label)} 빼기">✕</button>`;
@@ -7868,14 +8066,41 @@ function openYtForm(sg0){
   };
   const touched = ()=>{ if(!marks.length) src = ""; else if(src !== "tap") src = "mix"; };
   const addMark = (m)=>{ const was = !marks.length || timed(); marks.push(m); if(was && m.t !== null) marks.sort((a, b)=> a.t - b.t); if(src === "") src = "tap"; else touched(); draw(); };
+  const swap = (items, kind)=>{ const prev = marks, was = src, wr = rec; marks = items.map(x=> ({label:x.label, color:x.color, t:x.t})); src = kind; draw(); if(prev.length && was !== "saved" && was !== "auto") showToast("표시해 둔 섹션을 새로 찾은 것으로 바꿨어요", {ms:6000, actions:[{label:"되돌리기", fn:()=>{ if(dead) return; marks = prev; src = was; rec = wr; draw(); drawRecs(); }}]}); };
+  const drawRecs = ()=>{
+    const w = $(".lfList"); w.innerHTML = ""; if(recs.length < 2) return;
+    recs.forEach(r=>{ const b = document.createElement("button"); b.type = "button"; b.className = "ytItem" + (r === rec ? " on" : ""); b.innerHTML = `<span><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.artist)}${r.dur ? " · " + ytClock(r.dur) : ""} · ${r.timed ? `섹션 ${r.items.length}개` : "순서만"}</small></span>`; b.addEventListener("click", ()=>{ ++lfBusy; useRec(r); }); w.appendChild(b); });
+  };
+  const useRec = (r)=>{
+    swap(r.items, "auto"); rec = r; $(".ytSkip").innerHTML = ""; drawRecs();
+    say(`${r.artist} '${r.title}'${r.dur ? ` (${ytClock(r.dur)})` : ""}의 가사로 추정했어요. ` + (r.chorus ? "" : "코러스를 가려내지 못했어요. ") + (r.timed ? "이 곡이 맞는지, 이름이 맞는지 보고 고쳐 주세요." : "시간 정보가 없어 순서만 넣어요. 간주도 빠져 있을 수 있어요."), !r.chorus);
+  };
+  const auto = async ()=>{
+    const t = $(".ytQ").value.trim(); if(!t){ showToast("곡 제목을 적어 주세요"); $(".ytQ").focus(); return; }
+    const my = ++lfBusy, was = marks, go = $(".lfGo"); go.disabled = true; say("송폼을 찾는 중…");
+    try{
+      const got = await lfFind(t); if(dead || my !== lfBusy) return;
+      recs = got; rec = null;
+      if(!got.length){ drawRecs(); sec.open = true; place(); say("이 곡의 가사를 찾지 못했어요. 가수 이름을 함께 적어 보거나, 아래 칸에 가사 전체를 붙여넣어 주세요.", true); return; }
+      if(marks !== was || (marks.length && src !== "auto" && src !== "saved")){ drawRecs(); say(`${got.length}개를 찾았어요. 지금 목록은 그대로 두었으니, 바꾸려면 위에서 고르세요.`); if(got.length === 1) useRec(got[0]); return; }
+      useRec(got[0]); if(dur) checkLen();
+    }catch(e){ if(!dead && my === lfBusy) say(/[가-힣]/.test((e && e.message) || "") ? e.message : "가사 서비스에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+    finally{ if(!dead && my === lfBusy) go.disabled = false; else if(!dead) go.disabled = false; }
+  };
+  const readText = (v)=>{                                           // 붙여넣은 글: 섹션 이름이 있으면 그대로, 없고 가사처럼 보이면 추정
+    const p = parseSongForm(v); if(p.items.length || p.skipped.length) return useParsed(p, "text");
+    const c = v.split("\n").filter(l=> l.trim()).length >= 8 ? lfRead({plainLyrics:v, trackName:$(".ytQ").value}, $(".ytQ").value) : null;
+    if(!c) return useParsed(p, "text");
+    $(".ytSkip").innerHTML = ""; swap(c.items, "lyric"); rec = null; drawRecs(); say(`가사로 섹션 ${c.items.length}개를 추정했어요. 이름과 순서를 확인해 주세요. 간주는 가사에 없어 빠져 있어요.`); return true;
+  };
   const useParsed = (p, kind)=>{                                    // 읽은 결과를 목록으로. 섹션이 없으면 지금 목록은 건드리지 않고 없다고 말한다
     const sk = $(".ytSkip"); sk.innerHTML = "";
     if(!p.items.length){
       say(p.skipped.length ? `시간은 ${p.skipped.length}개 적혀 있지만 송폼 이름이 아니에요. 영상을 들으면서 아래 섹션 단추를 눌러 주세요.` : kind === "api" ? "이 영상 설명에는 섹션이 적혀 있지 않아요. 들으면서 아래 섹션 단추를 눌러 주세요." : "이 글에는 섹션이 적혀 있지 않아요. 영상을 들으면서 아래 섹션 단추를 눌러 주세요.", true);
       return false;
     }
-    const prev = marks, prevSrc = src; marks = p.items.map(x=> ({label:x.label, color:x.color, t:x.t})); src = kind; draw();
-    if(prev.length && prevSrc !== "saved") showToast("표시해 둔 섹션을 새로 읽은 것으로 바꿨어요", {ms:6000, actions:[{label:"되돌리기", fn:()=>{ if(dead) return; marks = prev; src = prevSrc; draw(); }}]});
+    const prev = marks, prevSrc = src; rec = null; drawRecs(); marks = p.items.map(x=> ({label:x.label, color:x.color, t:x.t})); src = kind; draw();
+    if(prev.length && prevSrc !== "saved" && prevSrc !== "auto") showToast("표시해 둔 섹션을 새로 읽은 것으로 바꿨어요", {ms:6000, actions:[{label:"되돌리기", fn:()=>{ if(dead) return; marks = prev; src = prevSrc; draw(); }}]});
     const n = p.skipped.length;
     say(`섹션 ${p.items.length}개를 찾았어요.` + (n ? (n >= p.items.length ? ` 송폼이 아닌 줄이 ${n}개라 강의나 모음 영상일 수 있어요. 순서를 확인해 주세요.` : ` 송폼 이름이 아닌 ${n}개는 뺐어요. 필요하면 눌러서 넣으세요.`) : ""), n >= p.items.length);
     p.skipped.slice(0, 12).forEach(x=>{ const b = document.createElement("button"); b.type = "button"; b.textContent = "＋ " + x.raw; b.addEventListener("click", ()=>{ addMark({label:x.raw, color:null, t:x.t}); b.remove(); }); sk.appendChild(b); });
@@ -7895,12 +8120,12 @@ function openYtForm(sg0){
       onStateChange:()=>{ if(player !== mine || dur) return; dur = mine.getDuration() || 0; if(dur) checkLen(); },
       onError:(e)=>{ if(player !== mine) return; player = null; try{ mine.destroy(); }catch(x){} wrap.innerHTML = ""; wrap.hidden = true; say((PERR[e.data] || "이 영상은 앱 안에서 재생할 수 없어요.") + (e.data === 2 || e.data === 100 ? "" : " 유튜브에서 들으면서 섹션 순서만 눌러도 돼요."), true); }
     }});
-    timer = setInterval(()=>{ const t = now(); if(t === null || !timed()) return; let k = -1; marks.forEach((m, i)=>{ if(m.t <= t + 0.2) k = i; }); $(".ytMarks").querySelectorAll(".ytMark").forEach((r, i)=> r.classList.toggle("now", i === k)); }, 300);
+    timer = setInterval(()=>{ const t = now(); if(t === null || !timed()) return; let k = -1; marks.forEach((m, i)=>{ if(m.t <= t + 0.2) k = i; }); mk.querySelectorAll(".ytMark").forEach((r, i)=> r.classList.toggle("now", i === k)); }, 300);
   };
   const takeText = (txt)=>{                                         // 링크 · 설명이 한꺼번에 와도 나눠 쓴다
     const id = ytVideoId(txt); if(id){ $(".ytUrl").value = "https://youtu.be/" + id; setVideo(id); if(ytKey()) fromApi(id); }
     const rest = txt.replace(/^\s*https?:\/\/\S+\s*$/gm, "").trim();
-    if(rest && (!id || rest.length > 8)){ $(".ytTxt").value = rest; useParsed(parseSongForm(rest), "text"); }
+    if(rest && (!id || rest.length > 8)){ $(".ytTxt").value = rest; readText(rest); }
     else if(!id && !rest) say("복사된 글이 없어요.", true);
   };
   const fromApi = async (id)=>{ const my = ++busy; try{ const v = (await ytVideos([id]))[0]; if(dead || my !== busy || vid !== id) return; if(v) useParsed(v.parsed, "api"); }catch(e){ if(!dead && my === busy) say(ytErr(e), true); } };
@@ -7924,10 +8149,10 @@ function openYtForm(sg0){
   const syncKey = ()=>{ const on = !!ytKey(); $(".ytKeyInp").value = ""; $(".ytKeyInp").placeholder = on ? "저장된 키가 있어요" : "AIza…"; $(".ytKeyDel").hidden = !on; $(".ytFind").textContent = on ? "찾기" : "유튜브에서 찾기"; };
   $(".ytKeySave").addEventListener("click", ()=>{ const v = $(".ytKeyInp").value.trim(); if(!/^[A-Za-z0-9_-]{30,60}$/.test(v)){ showToast("키 모양이 아니에요. 전체를 복사해 넣어 주세요"); return; } try{ localStorage.setItem(YT_KEY_LS, v); }catch(e){} syncKey(); showToast("키를 이 기기에 저장했어요"); });
   $(".ytKeyDel").addEventListener("click", ()=>{ try{ localStorage.removeItem(YT_KEY_LS); }catch(e){} syncKey(); showToast("키를 지웠어요"); });
-  $(".ytFind").addEventListener("click", find); $(".ytQ").addEventListener("keydown", (e)=>{ if(enterKey(e)){ e.preventDefault(); find(); } });
+  $(".ytFind").addEventListener("click", find); $(".lfGo").addEventListener("click", auto); $(".ytQ").addEventListener("keydown", (e)=>{ if(enterKey(e)){ e.preventDefault(); auto(); } });
   $(".ytPaste").addEventListener("click", async ()=>{ let t = null; try{ t = await navigator.clipboard.readText(); }catch(e){} if(t === null){ $(".ytUrl").focus(); say("링크 칸을 길게 눌러 붙여넣어 주세요."); return; } takeText(t); });
   $(".ytUrl").addEventListener("input", ()=>{ const v = $(".ytUrl").value, id = ytVideoId(v); if(id && id !== vid){ setVideo(id); if(ytKey()) fromApi(id); } else if(!id && v.trim().length > 12) say("유튜브 영상 링크가 아니에요.", true); });
-  let tt = 0; $(".ytTxt").addEventListener("input", ()=>{ clearTimeout(tt); tt = setTimeout(()=>{ const v = $(".ytTxt").value; if(dead || !v.trim()) return; const id = ytVideoId(v); if(id && !vid){ $(".ytUrl").value = "https://youtu.be/" + id; setVideo(id); } useParsed(parseSongForm(v), "text"); }, 250); });
+  let tt = 0; $(".ytTxt").addEventListener("input", ()=>{ clearTimeout(tt); tt = setTimeout(()=>{ const v = $(".ytTxt").value; if(dead || !v.trim()) return; const id = ytVideoId(v); if(id && !vid){ $(".ytUrl").value = "https://youtu.be/" + id; setVideo(id); } readText(v); }, 250); });
   const drawTap = ()=>{
     const w = $(".ytTap"); w.innerHTML = "";
     allFormTypes().forEach(ft=>{ const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<span class="cd" style="background:${ft.color}"></span>${escapeHtml(ft.label)}`; b.addEventListener("click", ()=>{ const t = now(); haptic(8); addMark({label:ft.label, color:ft.color, t:t === null ? null : Math.round(t * 10) / 10}); }); w.appendChild(b); });
@@ -7945,10 +8170,10 @@ function openYtForm(sg0){
   if(saved && saved.id && /^[A-Za-z0-9_-]{11}$/.test(saved.id)){
     $(".ytUrl").value = "https://youtu.be/" + saved.id;
     if(Array.isArray(saved.marks) && saved.marks.length){ marks = saved.marks.map(x=> ({label:String(x.label), color:x.color || null, t:typeof x.t === "number" ? x.t : null})); src = "saved"; }
-    setVideo(saved.id);
+    sec.open = true; place(); setVideo(saved.id);
   }
   draw();
-  if(!sg0.name) $(".ytQ").focus();
+  if(!sg0.name) $(".ytQ").focus(); else if(!marks.length) auto();
 }
 /* 곡 나누기 · 합치기: 곡은 연속된 페이지 묶음이라 색을 바꿔 경계를 만든다 */
 function splitSongAt(sg, pageIdx){
@@ -8236,7 +8461,7 @@ function renderContiBody(){
         if(label) saveForm(curForm.concat([{label, color}])); else add.value = "";
       });
       fe.appendChild(add);
-      { const yb = document.createElement("button"); yb.type = "button"; yb.className = "slMini"; yb.innerHTML = ssIcon("search") + "유튜브에서"; yb.title = "제목으로 유튜브를 찾아 송폼 채우기"; yb.addEventListener("click", ()=> openYtForm(computeContiSongs()[idx] || sg)); fe.appendChild(yb); }
+      { const yb = document.createElement("button"); yb.type = "button"; yb.className = "slMini"; yb.innerHTML = ssIcon("search") + "자동으로 채우기"; yb.title = "제목으로 송폼을 찾아 채우기"; yb.addEventListener("click", ()=> openYtForm(computeContiSongs()[idx] || sg)); fe.appendChild(yb); }
       if(sg.customForm){ const rs = document.createElement("button"); rs.type = "button"; rs.className = "slMini"; rs.innerHTML = ssIcon("undo") + "악보에서"; rs.title = "악보의 송폼 마커 순서로 되돌리기"; rs.addEventListener("click", ()=>{ delete metaEdit(sg).form; scheduleSave(); renderContiBody(); updateSongHL(); }); fe.appendChild(rs); }
       card.appendChild(fe);
       const nt = document.createElement("textarea"); nt.className = "slInp slNoteInp"; nt.rows = 2; nt.placeholder = "곡 연결 메모 (예: 마지막 후렴 후 드럼 빌드업하며 A키로 전조)"; nt.value = sg.note;
@@ -12647,7 +12872,7 @@ function buildChipPop(){
     tw.appendChild(b);
   });
   const nb = document.createElement("button"); nb.type = "button"; nb.textContent = "＋ 새 이름"; nb.addEventListener("click", async ()=>{ await addCustomFormType(); buildChipPop(); }); tw.appendChild(nb);
-  { const yb = document.createElement("button"); yb.type = "button"; yb.innerHTML = ssIcon("search") + "유튜브에서 송폼"; yb.addEventListener("click", ()=>{ closeChipPop(); const sg = currentSong(); if(sg) openYtForm(sg); else showToast("먼저 악보나 곡을 추가해 주세요"); }); tw.appendChild(yb); }
+  { const yb = document.createElement("button"); yb.type = "button"; yb.innerHTML = ssIcon("search") + "송폼 자동으로 채우기"; yb.addEventListener("click", ()=>{ closeChipPop(); const sg = currentSong(); if(sg) openYtForm(sg); else showToast("먼저 악보나 곡을 추가해 주세요"); }); tw.appendChild(yb); }
   if(chipItems.length){
     const h = document.createElement("h4"); h.textContent = "이 곡의 섹션 — 이름 바꾸기 · 삭제"; chipPop.appendChild(h);
     chipItems.forEach(it=>{
@@ -12801,7 +13026,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-1";
+const APP_BUILD = "2026.12.29-2";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

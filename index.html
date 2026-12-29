@@ -8202,7 +8202,8 @@ function openYtForm(sg0){
     m.form = marks.map(x=> ({label:x.label, color:x.color || null}));
     if(vid) m.yt = Object.assign({id:vid}, src !== "api" && timed() ? {marks:marks.map(x=> ({label:x.label, color:x.color || null, t:x.t}))} : {}); else delete m.yt;   // API 로 읽은 시간은 오래 두지 않는다(유튜브 정책) — 다시 열면 새로 읽는다
     const n = marks.length; close(); refresh();
-    showToast(`'${sg.name || "곡 " + sg.no}' 송폼 ${n}개를 넣었어요`, {ms:6000, actions:[{label:"되돌리기", fn:()=>{ ["form", "yt"].forEach(k=>{ if(had[k] === undefined) delete m[k]; else m[k] = had[k]; }); refresh(); }}]});
+    const inLib = formToLib(sg);                                        // 보관함 악보에도 같은 송폼
+    showToast(`'${sg.name || "곡 " + sg.no}' 송폼 ${n}개를 넣었어요`, {ms:6000, actions:[{label:"되돌리기", fn:()=>{ ["form", "yt"].forEach(k=>{ if(had[k] === undefined) delete m[k]; else m[k] = had[k]; }); refresh(); inLib.then(undo=> undo && undo()); }}]});
   });
   syncKey(); drawTap();
   if(saved && saved.id && /^[A-Za-z0-9_-]{11}$/.test(saved.id)){
@@ -8481,7 +8482,7 @@ function renderContiBody(){
       // 송폼 칩 편집
       const fe = document.createElement("div"); fe.className = "slForm edit";
       const curForm = sg.form.map(f=> ({label:f.label, color:f.color}));
-      const saveForm = (arr)=>{ metaEdit(sg).form = arr; scheduleSave(); renderContiBody(); updateSongHL(); };
+      const saveForm = (arr)=>{ metaEdit(sg).form = arr; scheduleSave(); formToLib(sg); renderContiBody(); updateSongHL(); };
       curForm.forEach((f, i)=>{
         const c = document.createElement("span"); c.className = "slChip edit"; c.style.setProperty("--c", f.color || "var(--accent)"); c.draggable = true;
         c.innerHTML = `${escapeHtml(f.label)}<button type="button" title="삭제">✕</button>`;
@@ -8500,7 +8501,7 @@ function renderContiBody(){
       });
       fe.appendChild(add);
       { const yb = document.createElement("button"); yb.type = "button"; yb.className = "slMini"; yb.innerHTML = ssIcon("search") + "자동으로 채우기"; yb.title = "제목으로 송폼을 찾아 채우기"; yb.addEventListener("click", ()=> openYtForm(computeContiSongs()[idx] || sg)); fe.appendChild(yb); }
-      if(sg.customForm){ const rs = document.createElement("button"); rs.type = "button"; rs.className = "slMini"; rs.innerHTML = ssIcon("undo") + "악보에서"; rs.title = "악보의 송폼 마커 순서로 되돌리기"; rs.addEventListener("click", ()=>{ delete metaEdit(sg).form; scheduleSave(); renderContiBody(); updateSongHL(); }); fe.appendChild(rs); }
+      if(sg.customForm){ const rs = document.createElement("button"); rs.type = "button"; rs.className = "slMini"; rs.innerHTML = ssIcon("undo") + "악보에서"; rs.title = "악보의 송폼 마커 순서로 되돌리기"; rs.addEventListener("click", ()=>{ delete metaEdit(sg).form; scheduleSave(); formToLib(sg); renderContiBody(); updateSongHL(); }); fe.appendChild(rs); }
       card.appendChild(fe);
       const nt = document.createElement("textarea"); nt.className = "slInp slNoteInp"; nt.rows = 2; nt.placeholder = "곡 연결 메모 (예: 마지막 후렴 후 드럼 빌드업하며 A키로 전조)"; nt.value = sg.note;
       nt.addEventListener("change", ()=>{ const m = metaEdit(sg), v = nt.value.trim(); if(v) m.note = v; else delete m.note; scheduleSave(); });
@@ -9058,6 +9059,29 @@ async function sheetsToLibPages(sheets){
   const out = [];
   for(const sh of sheets){ const p = await sheetToLibPage(sh); if(p) out.push(p); }
   return out;
+}
+/* 송폼을 바꾸면 보관함에 있는 같은 제목의 악보에도 송폼(+ 유튜브 연결)만 옮겨 적는다. 악보 그림 · 필기는 건드리지 않는다.
+ * 저장 시각은 아주 조금만 올린다: 이 기기의 예전 사본에 송폼만 넣은 것이, 다른 기기에서 나중에 저장한 악보를 덮으면 안 되니까.
+ * → 바꾸기 전 보관함 송폼({form, yt}, 되돌리기용) 또는 null(보관함에 없는 곡 · 이미 같음 · 실패) */
+function putLibForm(n, next){
+  return songLibSerial(async ()=>{
+    const row = (await songIndexGet()).find(e=> e.n === n); if(!row) return null;
+    const rec = await idbGet("song:" + n), p0 = rec && rec.pages && rec.pages[0]; if(!p0 || p0.memo) return null;
+    const meta = Object.assign({}, p0.songMeta), had = {form:meta.form, yt:meta.yt};
+    if(JSON.stringify([had.form || null, had.yt || null]) === JSON.stringify([next.form || null, next.yt || null])) return null;
+    ["form", "yt"].forEach(k=>{ if(next[k]) meta[k] = next[k]; else delete meta[k]; });
+    p0.songMeta = meta;
+    rec.at = (row.at || 0) + 1 + Math.floor(Math.random() * 1000);
+    await idbPut("song:" + n, rec);
+    await songIndexSet((await songIndexGet()).map(e=> e.n === n ? Object.assign({}, e, {at:rec.at}) : e));
+    return had;
+  }).catch(err=>{ console.warn("songlib form", err); return null; });
+}
+function formToLib(sg){
+  const sh = state.sheets[sg.pages[0]], n = normTitle(sh && sh.songName);
+  if(n.length < 2 || sh.memo) return Promise.resolve(null);
+  const m = JSON.parse(JSON.stringify(sh.songMeta || {}));                // 저장을 기다리는 사이에 또 바뀌어도 이때 값으로
+  return putLibForm(n, {form:Array.isArray(m.form) && m.form.length ? m.form : null, yt:m.yt || null}).then(had=> had && (()=> putLibForm(n, had)));
 }
 function placeholderTitle(t){ return !t || SONGLIB_SKIP_RE.test(t) || GENERIC_NAME_RE.test(t) || SETLIST_NAME_RE.test(t); }
 
@@ -13239,7 +13263,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-6";
+const APP_BUILD = "2026.12.29-7";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

@@ -371,8 +371,9 @@
   /* 창을 줄였을 때(스플릿뷰 · 슬라이드 오버 · 스테이지 매니저) */
   body.noSpread .spreadBtn, body.noSpread .stepBtn{display:none !important;}
   @media (max-width:560px){
-    #floatTools{max-width:calc(100vw - 12px); overflow-x:auto; scrollbar-width:none; justify-content:flex-start;} #floatTools::-webkit-scrollbar{display:none;}
-    #floatTools .ftBtn{flex:none;}
+    #floatTools{width:calc(100vw - 12px); max-width:none; box-sizing:border-box; gap:0 !important; padding:4px !important;}      /* 단추 아홉 개를 한 줄에 다 보이게 */
+    #floatTools .ftBtn{flex:1 1 0; min-width:0 !important; width:auto !important; font-size:9.5px !important; letter-spacing:-.04em;} #floatTools .ftBtn span{white-space:nowrap;}
+    #floatTools .ftSep{display:none;}
     header{overflow-x:auto; scrollbar-width:none; gap:6px; padding-left:8px !important; padding-right:8px !important;} header::-webkit-scrollbar{display:none;}
     header .fileBtn span:not(.btnLabel){font-size:13px;}
     .sheetTopBar{gap:6px !important; padding:4px 8px !important;} .sheetTopBar .keyCtl{padding:1px;}
@@ -1223,11 +1224,24 @@
   .app-layout.focusMode .focusPenBody, .app-layout.focusMode .focusPagesList{max-height:calc(100vh - 190px);}
   .fbHide{display:none !important;}
   /* 전체화면: 이 곡의 송폼을 곡 이름 아래에 크게. 지금 부르는 곳을 탭해서 표시 */
+  body.memoFlowing #focusPen{display:none !important;}
+  #focusFlowBtn{display:none;} body.memoLong:not(.memoFlowing) #focusFlowBtn{display:inline-flex;}
+  #memoFlow{position:fixed; inset:0; z-index:14; background:var(--bg); padding:calc(max(10px, env(safe-area-inset-top)) + 58px) 0 calc(72px + max(14px, env(safe-area-inset-bottom))); box-sizing:border-box;}
+  #memoFlow .mfScroll{height:100%; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; outline:none; touch-action:pan-y;}
+  #memoFlow .mfPaper{width:max-content; margin:0 auto 35vh; background:#fff; border-radius:12px; overflow:hidden;}
+  #memoFlow .mfBar{position:absolute; right:14px; bottom:calc(84px + max(14px, env(safe-area-inset-bottom))); display:flex; gap:6px; padding:6px; border-radius:14px; background:var(--panel); border:1px solid var(--border); box-shadow:var(--shadow);}
+  #memoFlow .mfBar button{min-height:44px; padding:0 14px; border-radius:10px; font-size:14px; font-weight:700; white-space:nowrap;}
+  #memoFlow .mfBar .mfPlay{background:var(--accent); color:var(--on-accent); border-color:transparent;}
+  #memoFlow .mfBar{transition:opacity .35s ease;} #memoFlow.run .mfBar{opacity:.45;} #memoFlow.run .mfBar:active, #memoFlow.run .mfBar:has(:focus-visible){opacity:1;}
+  @media (max-width:640px){ body.memoLong #focusPlayBtn{display:none;} #memoFlow .mfBar{left:8px; right:8px; justify-content:center;} #memoFlow .mfBar button{padding:0 9px; font-size:13px;} }
   #focusForm{display:none;}
   body.focusMode #focusForm:not([hidden]), body.zen #focusForm:not([hidden]){position:fixed; z-index:57; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:max-content; max-width:96vw; box-sizing:border-box;}
   #focusForm button{display:flex; align-items:center; min-height:44px; padding:0 .62em; border-radius:12px; font-size:var(--ff-fs, 24px); line-height:1; font-weight:800; white-space:nowrap; color:var(--text); background:color-mix(in srgb, var(--c) 26%, var(--panel)); border:2px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow:none;}
   #focusForm button.past{opacity:.45;}
-  #focusForm button.cur{background:var(--accent); color:var(--on-accent); border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim);}
+  #focusForm button.next{border-style:dashed; border-color:var(--text);}
+  #focusForm button.ffAuto{font-size:13px; padding:0 12px; font-weight:700; background:var(--panel); color:var(--text-dim); border:1px solid var(--border);}
+  #focusForm button.ffAuto.on{color:var(--text); border-color:var(--accent);}
+  #focusForm button.cur{background:linear-gradient(90deg, color-mix(in srgb, #000 28%, var(--accent)) var(--p, 0%), var(--accent) var(--p, 0%)); color:var(--on-accent); border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim);}
   body.hasFocusForm.hasFocusForm.hasFocusForm.hasFocusForm .sheetViewport{padding-top:var(--ff-pad, 120px) !important;}
   body.hasFocusForm.zen #performHead, body.hasFocusForm.focusMode #performHead{top:var(--ff-pad, 120px);}
   .app-layout.focusMode .focusBar{max-width:calc(100vw - 16px); flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; box-sizing:border-box;} .app-layout.focusMode .focusBar::-webkit-scrollbar{display:none;}
@@ -2028,6 +2042,7 @@
         <button class="icon stepBtn" id="focusStepBtn" title="두 쪽 보기에서 넘기는 단위">넘김 2쪽</button>
         <button class="icon spreadBtn" id="focusSpreadBtn" title="한 쪽 보기 ↔ 두 쪽 보기"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/></svg>1쪽</button>
         <button class="icon" id="focusFitBtn" title="지금 보기 방식 — 누르면 한 장 전체 보기 ↔ 폭 맞춤 (악보를 두 번 탭해도 바뀌어요)">↕ 전체 보기</button>
+        <button class="icon" id="focusFlowBtn" title="긴 멘트를 한 장처럼 이어서 보기">이어 보기</button>
         <button class="icon" id="focusFormBtn" hidden title="송폼 크게 보기 켜기/끄기" aria-pressed="true">송폼</button>
         <button class="icon glockBtn" id="focusLockBtn" title="제스처 잠금 — 스와이프로 페이지·곡이 넘어가지 않게 (페달·키보드는 그대로)"><svg class="ssI" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/></svg></button>
         <button class="icon" id="focusExitBtn">✕ 나가기</button>
@@ -10763,10 +10778,12 @@ if(DIAG_ON || IN_APP){
 ["gesturestart","gesturechange","gestureend"].forEach(n=> document.addEventListener(n, (e)=> e.preventDefault(), {passive:false}));   // iOS Safari 의 페이지 통째 확대 차단
 function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms || 12); }catch(err){} }   // 지원 기기에서만 (iPadOS Safari 는 미지원)
 function goPrevPage(){
+  if(memoFlowStep(-1)) return;
   if(spreadOn()){ syncSpreadBase(); if(spreadBase > 0){ spreadBase = Math.max(0, spreadBase - spreadStep); state.currentIndex = spreadBase; renderSheet(); scheduleSave(); haptic(12); } return; }
   if(state.currentIndex>0){ state.currentIndex--; renderSheet(); scheduleSave(); haptic(12); } }
 // 마지막 페이지에서 한 번 더 누르면 첫 페이지로 (꾹 눌러 자동 반복될 때는 돌지 않고 마지막에서 멈춘다)
 function goNextPage(noWrap){
+  if(memoFlowStep(1)) return;
   if(spreadOn()){
     syncSpreadBase();
     const nb = spreadBase + spreadStep;
@@ -13029,25 +13046,148 @@ function setSpread(on){
 function spreadResync(){ const was = !!document.getElementById("sheetStage2"), now = spreadOn() && !!state.sheets[state.currentIndex + 1]; if(was !== now || document.getElementById("sheetViewport").classList.contains("spread") !== spreadOn()) renderSpreadCompanion(); syncSpreadBtns(); }
 window.addEventListener("resize", ()=>{ spreadResync(); requestAnimationFrame(()=>requestAnimationFrame(spreadResync)); setTimeout(spreadResync, 300); });
 
-/* ---------- 연주 화면 송폼 ---------- 곡마다 지금 부르는 곳은 이 기기에서만, 앱을 켜 둔 동안 기억한다 */
-let focusFormOn = true; try{ focusFormOn = localStorage.getItem("mls-focus-form") !== "0"; }catch(e){}
-const focusFormAt = new Map();
-let focusFormSig = "";
+/* ---------- 연주 화면: 긴 멘트 이어 읽기 ----------
+ * 여러 장으로 나뉜 멘트는 연주 화면에서 한 장처럼 이어서 보여 주고, 말하는 빠르기로 저절로 흐르게 한다. 필기는 그대로 얹힌다.
+ * 페달·다음 단추는 한 화면씩 내려가고, 끝에서는 다음 곡으로 넘어간다. [한 장씩]을 누르면 예전처럼 쪽으로 본다. */
+const MEMO_CPM_KEY = "mls-memo-cpm", MEMO_CPMS = [160, 200, 240, 280, 320, 360, 420, 480];
+let memoFlowPref = true, memoCpm = 280; try{ memoFlowPref = localStorage.getItem("mls-memo-flow") !== "0"; const v = +localStorage.getItem(MEMO_CPM_KEY); if(MEMO_CPMS.includes(v)) memoCpm = v; }catch(e){}
+let memoFlow = null;                                      // {gid, sig, el, scroll, run, pos, raf, last}
+const memoFlowOpen = ()=> !!memoFlow;
+const memoFlowIdx = (gid)=> state.sheets.map((s, i)=> s.memo && s.memo.gid === gid ? i : -1).filter(i=> i >= 0);
+function closeMemoFlow(){ if(!memoFlow) return; memoFlowPlay(false); memoFlow.el.remove(); memoFlow = null; document.body.classList.remove("memoFlowing"); }
+function memoFlowPlay(on){
+  const f = memoFlow; if(!f) return; f.run = on; cancelAnimationFrame(f.raf);
+  const b = f.el.querySelector(".mfPlay"); b.textContent = on ? "❚❚ 멈추기" : "▶ 저절로 흐르기"; b.classList.toggle("on", on); f.el.classList.toggle("run", on);
+  if(!on) return;
+  f.pos = f.scroll.scrollTop; f.last = 0;
+  const step = (ts)=>{
+    if(memoFlow !== f || !f.run) return;
+    if(f.last){ const sc = f.scroll, dt = Math.min(200, ts - f.last) / 1000; if(Math.abs(sc.scrollTop - f.pos) > 3) f.pos = sc.scrollTop;   // 손으로 밀었으면 거기서부터
+      f.pos += dt * f.textH / Math.max(1, f.chars / (memoCpm / 60)); sc.scrollTop = f.pos;
+      if(sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2){ memoFlowPlay(false); return; } }
+    f.last = ts; f.raf = requestAnimationFrame(step);
+  };
+  f.raf = requestAnimationFrame(step);
+}
+function memoFlowGo(dir){                                 // 멘트 앞/뒤 곡으로
+  const idx = memoFlowIdx(memoFlow.gid), to = dir > 0 ? idx[idx.length - 1] + 1 : idx[0] - 1;
+  if(to < 0 || to >= state.sheets.length) return;
+  if(typeof spreadBase === "number") spreadBase = to; state.currentIndex = to; renderSheet(); scheduleSave(); haptic(12);
+}
+function memoFlowStep(dir){
+  const f = memoFlow; if(!f) return false;
+  const sc = f.scroll, end = dir > 0 ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4 : sc.scrollTop <= 4;
+  if(end){ memoFlowGo(dir); return true; }
+  memoFlowPlay(false); sc.scrollBy({top:dir * sc.clientHeight * 0.8, behavior:"smooth"}); return true;
+}
+function drawMemoFlow(f, sheets){                         // 장마다 그린 뒤 위아래 여백을 잘라 한 줄로 잇는다
+  const m = sheets[0].memo, pages = memoPagesOf(m), W = Math.min(980, f.scroll.clientWidth - 16), k = W / MEMO_W, dpr = Math.min(2, window.devicePixelRatio || 1);
+  f.paper.replaceChildren(...sheets.map((sh, p)=>{
+    const lines = pages[p] || [], full = drawMemoPage(m, lines, p, k * dpr), ink = memoInkBottom(sh), top = p && !ink ? memoTop(m, p) : 0;
+    if(ink) paintStrokes(sh.annotations, full.getContext("2d"), MEMO_W, MEMO_H, (n)=> !layerPrefs.hide[n]);
+    const last = p === sheets.length - 1, bottom = Math.min(MEMO_H, Math.max(memoTop(m, p) + lines.length * memoLineH(m) + (last ? 120 : 0), ink + 20));
+    const c = document.createElement("canvas"); c.width = full.width; c.height = Math.max(1, Math.round((bottom - top) * k * dpr)); c.style.cssText = `display:block; width:${W}px; height:${Math.round((bottom - top) * k)}px`;
+    c.getContext("2d").drawImage(full, 0, -Math.round(top * k * dpr)); return c; }));
+  f.chars = Math.max(20, m.text.replace(/\s+/g, "").length); f.textH = f.paper.offsetHeight;
+}
+function syncMemoFlow(){
+  const sh = state.sheets[state.currentIndex], full = document.body.classList.contains("focusMode") || document.body.classList.contains("zen");
+  const idx = full && memoFlowPref && sh && sh.memo ? memoFlowIdx(sh.memo.gid) : [];
+  document.body.classList.toggle("memoLong", !!(full && sh && sh.memo && memoFlowIdx(sh.memo.gid).length > 1));
+  if(idx.length < 2){ closeMemoFlow(); return; }
+  const sheets = idx.map(i=> state.sheets[i]), sig = JSON.stringify([sh.memo.gid, sh.memo.text, sh.memo.size, sh.memo.style, sheets.map(s=> (s.annotations || []).length), window.innerWidth]);
+  if(memoFlow && memoFlow.gid === sh.memo.gid && memoFlow.sig === sig) return;
+  const keep = memoFlow && memoFlow.gid === sh.memo.gid ? memoFlow.scroll.scrollTop : 0; closeMemoFlow();
+  const el = document.createElement("div"); el.id = "memoFlow";
+  el.innerHTML = `<div class="mfScroll" tabindex="0" aria-label="멘트"><div class="mfPaper"></div></div><div class="mfBar" role="group" aria-label="멘트 흐르기"><button type="button" class="mfPlay"></button><button type="button" data-v="-1" aria-label="느리게">느리게</button><button type="button" data-v="1" aria-label="빠르게">빠르게</button><button type="button" class="mfPage">한 장씩</button></div>`;
+  document.getElementById("sheetViewport").appendChild(el);
+  const f = memoFlow = {gid:sh.memo.gid, sig, el, scroll:el.querySelector(".mfScroll"), paper:el.querySelector(".mfPaper"), run:false, pos:0, raf:0, last:0};
+  document.body.classList.add("memoFlowing");
+  drawMemoFlow(f, sheets); memoFontsReady(sh.memo).then(()=>{ if(memoFlow === f) drawMemoFlow(f, sheets); });
+  f.scroll.scrollTop = keep; memoFlowPlay(false);
+  ["pointerdown", "pointermove", "pointerup", "touchstart", "touchmove", "touchend", "wheel", "dblclick", "click"].forEach(n=> el.addEventListener(n, (e)=> e.stopPropagation(), {passive:true}));
+  let x0 = 0, y0 = 0; f.scroll.addEventListener("touchstart", (e)=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  f.scroll.addEventListener("touchend", (e)=>{ const t = e.changedTouches[0], dx = t.clientX - x0; if(Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(t.clientY - y0) * 2 && !gestureLock) memoFlowGo(dx < 0 ? 1 : -1); }, {passive:true});
+  f.scroll.addEventListener("click", ()=>{ if(f.run) memoFlowPlay(false); });                               // 흐르는 중에 글을 톡 누르면 멈춤
+  el.querySelector(".mfPlay").addEventListener("click", ()=>{ if(!f.run && f.scroll.scrollTop + f.scroll.clientHeight >= f.scroll.scrollHeight - 4) f.scroll.scrollTop = 0; memoFlowPlay(!f.run); });
+  el.querySelectorAll("[data-v]").forEach(b=> b.addEventListener("click", ()=>{ const i = MEMO_CPMS.indexOf(memoCpm) + (+b.dataset.v); if(MEMO_CPMS[i]) memoCpm = MEMO_CPMS[i]; try{ localStorage.setItem(MEMO_CPM_KEY, memoCpm); }catch(e){} showToast(`1분에 ${memoCpm}자`, {ms:1000}); }));
+  el.querySelector(".mfPage").addEventListener("click", ()=> setMemoFlow(false));
+}
+function setMemoFlow(on){ memoFlowPref = on; try{ localStorage.setItem("mls-memo-flow", on ? "1" : "0"); }catch(e){} syncMemoFlow(); renderFocusForm(); if(!on) showToast("한 장씩 봐요 · 아래 '이어 보기'로 돌아가요", {ms:2500}); }
+document.getElementById("focusFlowBtn").addEventListener("click", ()=> setMemoFlow(true));
+/* ---------- 연주 화면 송폼 ----------
+ * 지금 부르는 곳을 스스로 따라간다. 부분마다 몇 초인지는 (1) 한 번 눌러 가며 부른 시간(이 기기에 기억), (2) '송폼 자동으로 채우기'로 들어온 시간,
+ * (3) 같은 이름의 다른 부분에서 배운 시간 순서로 쓰고, 모르면 누를 때까지 그 자리에 머문다.
+ * 시작: 송폼을 탭하거나 메트로놈(▶)을 켜면 첫 부분부터. 어긋나면 지금 부르는 곳을 탭하면 거기서 다시 맞춰지고, 그 시간으로 고쳐 배운다. */
+let focusFormOn = true, formAuto = true; try{ focusFormOn = localStorage.getItem("mls-focus-form") !== "0"; formAuto = localStorage.getItem("mls-form-auto") !== "0"; }catch(e){}
+const FORM_TIMES_KEY = "mls-form-times";
+let formRun = null;                                       // {key, i, at(ms), by:"tap"|"play"|"auto"|"audio", lastTap}
+let focusFormSig = "", formTimes = {};
+try{ formTimes = JSON.parse(localStorage.getItem(FORM_TIMES_KEY) || "{}") || {}; }catch(e){}
+const formBase = (l)=> String(l || "").trim().replace(/\s*(\d+|×\s*\d+|\(.*\))$/, "").toLowerCase();
+const formKeyOf = (sg)=> normTitle(sg.name || "곡 " + sg.no) + "|" + sg.form.map(f=> f.label).join(",");   // 파일을 다시 열어도 같은 곡이면 이어진다
+const formBpm = (sg)=> sg.bpm || state.bpm || 100;
+function formSecs(sg, i){                                 // i 번째 부분의 길이(초). 모르면 null
+  const rec = formTimes[formKeyOf(sg)], k = rec && rec.bpm ? rec.bpm / formBpm(sg) : 1, own = rec && rec.sec || {};
+  if(own[i] > 0) return own[i] * k;
+  const mk = sg.meta.yt && Array.isArray(sg.meta.yt.marks) ? sg.meta.yt.marks : null;
+  if(mk && mk.length === sg.form.length && mk[i] && mk[i + 1] && mk[i].label === sg.form[i].label && mk[i + 1].t > mk[i].t) return mk[i + 1].t - mk[i].t;
+  const same = Object.keys(own).find(x=> sg.form[x] && formBase(sg.form[x].label) === formBase(sg.form[i].label) && own[x] > 0);
+  return same === undefined ? null : own[same] * k;
+}
+function learnFormSecs(sg, i, sec){
+  if(i < 0 || i >= sg.form.length - 1 || !(sec >= 2.5 && sec <= 180)) return;
+  const key = formKeyOf(sg), rec = formTimes[key] || (formTimes[key] = {sec:{}});
+  const bpm = formBpm(sg); if(rec.bpm && rec.bpm !== bpm) Object.keys(rec.sec).forEach(x=>{ rec.sec[x] = rec.sec[x] * rec.bpm / bpm; });
+  rec.bpm = bpm; rec.sec[i] = Math.round(sec * 10) / 10; rec.at = Date.now();
+  const keys = Object.keys(formTimes); if(keys.length > 150) keys.sort((a, b)=> (formTimes[a].at || 0) - (formTimes[b].at || 0)).slice(0, keys.length - 150).forEach(x=> delete formTimes[x]);
+  try{ localStorage.setItem(FORM_TIMES_KEY, JSON.stringify(formTimes)); }catch(e){}
+}
+const formFull = ()=> document.body.classList.contains("focusMode") || document.body.classList.contains("zen");
+let formSg = null;                                        // 지금 화면의 곡 (그릴 때마다 갱신 — 0.2초마다 콘티를 다시 계산하지 않게)
+const formSong = ()=> formFull() && focusFormOn ? formSg : null;
+function tapForm(sg, i){
+  const now = performance.now(), key = formKeyOf(sg), was = formRun && formRun.key === key ? formRun : null;
+  haptic(8);
+  if(was && was.i === i && was.lastTap && now - was.lastTap < 450){ formRun = null; renderFocusForm(); return; }   // 두 번 탭: 표시 지우기
+  if(was && was.i + 1 === i && was.real) learnFormSecs(sg, was.i, (now - was.real) / 1000);                        // 다음 부분을 직접 눌렀다 → 방금 부분의 길이를 배운다
+  else if(was && was.i === i && was.by === "auto" && was.prevReal && now - was.at < 15000) learnFormSecs(sg, i - 1, (now - was.prevReal) / 1000);   // 저절로 너무 일찍 넘어갔다 → 고쳐 배운다
+  formRun = {key, i, at:now, real:now, by:"tap", lastTap:now};
+  let told = false; try{ told = localStorage.getItem("mls-form-tip") === "1"; }catch(e){}
+  if(!told && formAuto && formSecs(sg, i) === null){ try{ localStorage.setItem("mls-form-tip", "1"); }catch(e){} showToast("한 번만 눌러 가며 불러 주세요. 다음부터는 저절로 넘어가요", {ms:5000}); }
+  renderFocusForm();
+}
+function formTick(){
+  const sg = formSong(); if(!sg || !sg.form.length || !formAuto) return;
+  const key = formKeyOf(sg);
+  if(formRun && formRun.key !== key) formRun = null;                       // 다른 곡으로 갔다
+  if(!formRun) return;
+  const sec = formSecs(sg, formRun.i), now = performance.now(), t = (now - formRun.at) / 1000;
+  if(sec !== null && t >= sec && formRun.i < sg.form.length - 1){ formRun = {key, i:formRun.i + 1, at:formRun.at + sec * 1000, real:formRun.at + sec * 1000, prevReal:formRun.real, by:"auto"}; renderFocusForm(); }
+  const cur = document.querySelector("#focusForm button.cur"); if(cur){ const s2 = formSecs(sg, formRun.i); cur.style.setProperty("--p", s2 === null || formRun.i === sg.form.length - 1 ? "0%" : Math.min(100, (performance.now() - formRun.at) / 10 / s2) + "%"); }
+}
+setInterval(formTick, 200);
+(function(){ const st = startMetronome; startMetronome = function(){ const r = st.apply(this, arguments);                         // ▶ 로 곡을 시작하면 첫 부분부터
+  const sg = formSong(); if(sg && sg.form.length && formAuto && !(formRun && formRun.key === formKeyOf(sg)) && sg.form.some((f, i)=> formSecs(sg, i) !== null)){ const now = performance.now(); formRun = {key:formKeyOf(sg), i:0, at:now, real:now, by:"play"}; renderFocusForm(); }
+  return r; }; })();
 function renderFocusForm(){
   const box = document.getElementById("focusForm"), btn = document.getElementById("focusFormBtn"); if(!box || !btn) return;
-  const full = document.body.classList.contains("focusMode") || document.body.classList.contains("zen");
-  const sg = full && state.sheets.length ? currentSong() : null, form = (sg && sg.form) || [];
+  const full = formFull(), sg = formSg = full && state.sheets.length ? currentSong() : null, form = (sg && sg.form) || [];
   btn.hidden = !form.length; btn.classList.toggle("active", focusFormOn); btn.setAttribute("aria-pressed", focusFormOn);
-  const show = focusFormOn && form.length > 0; box.hidden = !show; document.body.classList.toggle("hasFocusForm", show);
+  const show = focusFormOn && form.length > 0 && !memoFlowOpen(); box.hidden = !show; document.body.classList.toggle("hasFocusForm", show);
+  if(!full) formRun = null;
   if(!show){ focusFormSig = ""; return; }
-  const key = (state.sheets[sg.pages[0]] || {}).id, at = focusFormAt.has(key) ? focusFormAt.get(key) : -1, sig = JSON.stringify([key, at, form.map(f=> [f.label, f.color])]);
+  const key = formKeyOf(sg), at = formRun && formRun.key === key ? formRun.i : -1, sig = JSON.stringify([key, at, formAuto, form.map(f=> f.color)]);
   if(sig !== focusFormSig){
     focusFormSig = sig; box.replaceChildren(...form.map((f, i)=>{
       const b = document.createElement("button"); b.type = "button"; b.textContent = f.label; b.style.setProperty("--c", f.color || "var(--accent)");
-      b.className = i === at ? "cur" : i < at ? "past" : ""; if(i === at) b.setAttribute("aria-current", "true");
-      b.title = "지금 부르는 곳으로 표시 (한 번 더 누르면 지움)";
-      b.addEventListener("click", (e)=>{ e.stopPropagation(); haptic(8); if(at === i) focusFormAt.delete(key); else focusFormAt.set(key, i); renderFocusForm(); });
+      b.className = i === at ? "cur" : i < at ? "past" : i === at + 1 && at >= 0 ? "next" : ""; if(i === at) b.setAttribute("aria-current", "true");
+      b.title = "지금 부르는 곳을 탭하면 여기서부터 따라가요 (두 번 탭하면 표시 지우기)";
+      b.addEventListener("click", (e)=>{ e.stopPropagation(); tapForm(sg, i); });
       return b; }));
+    const a = document.createElement("button"); a.type = "button"; a.className = "ffAuto" + (formAuto ? " on" : ""); a.textContent = "자동"; a.setAttribute("aria-pressed", formAuto);
+    a.title = "송폼이 스스로 따라가기 켜기/끄기"; a.addEventListener("click", (e)=>{ e.stopPropagation(); formAuto = !formAuto; if(formAuto && formRun) formRun.at = formRun.real = performance.now(); try{ localStorage.setItem("mls-form-auto", formAuto ? "1" : "0"); }catch(_){} showToast(formAuto ? "송폼이 스스로 따라가요" : "송폼을 직접 눌러 넘겨요", {ms:1600}); renderFocusForm(); });
+    box.appendChild(a);
   }
   fitFocusForm();
 }
@@ -13060,9 +13200,9 @@ function fitFocusForm(){                                  // 되도록 크게, �
   document.documentElement.style.setProperty("--ff-pad", Math.round(box.getBoundingClientRect().bottom + 10) + "px");
 }
 document.getElementById("focusFormBtn").addEventListener("click", ()=>{ focusFormOn = !focusFormOn; try{ localStorage.setItem("mls-focus-form", focusFormOn ? "1" : "0"); }catch(e){} renderFocusForm(); });
-(function(){ const u = updateSongHL; updateSongHL = function(){ const r = u.apply(this, arguments); renderFocusForm(); return r; };
-  let was = ""; new MutationObserver(()=>{ const n = document.body.classList.contains("focusMode") + "/" + document.body.classList.contains("zen"); if(n !== was){ was = n; renderFocusForm(); setTimeout(fitFocusForm, 300); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});
-  window.addEventListener("resize", ()=>{ fitFocusForm(); setTimeout(fitFocusForm, 300); }); })();
+(function(){ const u = updateSongHL; updateSongHL = function(){ const r = u.apply(this, arguments); syncMemoFlow(); renderFocusForm(); return r; };
+  let was = ""; new MutationObserver(()=>{ const n = document.body.classList.contains("focusMode") + "/" + document.body.classList.contains("zen"); if(n !== was){ was = n; syncMemoFlow(); renderFocusForm(); setTimeout(fitFocusForm, 300); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});
+  window.addEventListener("resize", ()=>{ fitFocusForm(); setTimeout(()=>{ fitFocusForm(); syncMemoFlow(); }, 300); }); })();
 function updateDockLabels(){
   const sg = currentSong(); let t = songLabel(sg);
   if(sg){ const extra = [sg.keyInfo && sg.keyInfo.short, sg.bpm && sg.bpm + " BPM"].filter(Boolean).join(" / "); if(extra) t += ` (${extra})`; }
@@ -13099,7 +13239,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-4";
+const APP_BUILD = "2026.12.29-5";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외

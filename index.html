@@ -6550,7 +6550,7 @@ function pickSongTitle(det, fileTitle, single){
 }
 const GENERIC_NAME_RE = /^(image|img|이미지|사진|photo|scan|스캔|dsc|붙여넣기|pasted|blob|score|unnamed|무제|untitled)[\s\d().,_-]*$|^(스크린샷|screenshot|screen ?shot|캡처|화면 ?캡처|화면 ?기록|simulator screen)|^[\d\s._-]+$/i;
 function titleFromFileName(name){
-  let t = (name || "").replace(/\.[^.]+$/, "").replace(/[_]+/g, " ");
+  let t = (name || "").normalize("NFC").replace(/\.[^.]+$/, "").replace(/[_]+/g, " ");
   t = t.replace(/\([^)]*\)|\[[^\]]*\]/g, " ")                                  // (G) (박우정) [악보]
        .replace(/\s*[-–]\s*(full\s*score|score(\s*and\s*parts)?|chord\s*(chart|sheet)|악보|코드(\s*악보)?|가사|파트보?)\s*$/i, "")
        .replace(/\b(full\s*score|score and parts|chord (chart|sheet)|악보|코드 ?악보|전체 ?악보)\b/ig, " ")
@@ -7390,7 +7390,8 @@ async function ocrTitleOfSheet(sh){                      // → {text, conf} 또
 }
 /* ===== 곡 자동 나누기: 페이지마다 맨 위 제목을 읽어, 새 제목이 나오는 페이지에서 곡을 가른다 ===== */
 const SECTION_WORD_RE = /^(intro|verse|chorus|bridge|outro|interlude|pre-?chorus|coda|tag|ending|v\d|c\d|1절|2절|3절|후렴|간주|전주|후주|rit|a tempo|tempo|moderato|allegro|andante|♩|=|bpm)(\s|$|\d)/i;
-function normTitle(t){ return (t || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, ""); }
+// 맥 파일 이름의 한글은 자모가 풀려 있어(NFD) 먼저 합친다(NFC). 안 그러면 한글이 모두 지워져 여러 곡이 한 곡으로 덮인다
+function normTitle(t){ return (t || "").normalize("NFC").toLowerCase().replace(/[^0-9a-z가-힣]/g, ""); }
 async function pageTitleFor(sh, useOcr){                          // → 제목 문자열 또는 null
   if(sh.memo) return null;                                        // 멘트 페이지는 악보가 아니다
   let items = sh.textItems;
@@ -9059,7 +9060,9 @@ function songLibSerial(fn){                                            // 한 �
   return run;
 }
 async function putSongNow(title, pages, file, at){
-  const n = normTitle(title), idx = (await songIndexGet()).slice();
+  title = title.normalize("NFC");
+  const n = normTitle(title); if(!n) return false;                     // 비교할 글자가 없는 제목끼리 서로 덮지 않게
+  const idx = (await songIndexGet()).slice();
   const old = idx.find(e=> e.n === n);
   const thumb = await shrinkForThumbnail(pages[0] && pages[0].image);
   await idbPut("song:" + n, {title, at, file, pages});
@@ -9140,14 +9143,15 @@ function askSongTitles(items, opts){
       el.appendChild(main); list.appendChild(el);
       const inp = main.querySelector(".stInput"); inp.value = placeholderTitle(it.guess) ? "" : it.guess;
       const dup = main.querySelector(".stDup");
-      const sync = ()=>{ const n = normTitle(inp.value); dup.textContent = n && idx.some(e=> e.n === n) ? " · 같은 제목이 있어 새 악보로 바꿔요" : ""; };
+      const sync = ()=>{ const n = normTitle(inp.value); dup.textContent = !n && inp.value.trim() ? " · 한글·영어·숫자가 있어야 저장돼요" : n && idx.some(e=> e.n === n) ? " · 같은 제목이 있어 새 악보로 바꿔요" : ""; };
       inp.addEventListener("input", sync); sync();
       inp.addEventListener("keydown", (e)=>{ if(enterKey(e)){ e.preventDefault(); const nx = inputs[inputs.indexOf(inp) + 1]; if(nx) nx.focus(); else done(true); } });
       inputs.push(inp);
       (async ()=>{ try{ const b = it.sheets[0].blob instanceof Blob ? it.sheets[0].blob : await ensurePageBlob(it.sheets[0]); if(b){ const u = URL.createObjectURL(b); urls.push(u); img.src = u; } }catch(e){} })();
     }
     const done = (ok)=>{
-      const out = ok ? inputs.map(i=> i.value.trim()) : null;
+      const bad = ok && inputs.find(i=> i.value.trim() && !normTitle(i.value)); if(bad){ bad.focus(); return; }   // 저장할 수 없는 제목은 고치고 나서 (빈칸은 저장 안 함)
+      const out = ok ? inputs.map(i=> i.value.normalize("NFC").trim()) : null;
       ov.remove(); urls.forEach(u=> URL.revokeObjectURL(u)); resolve(out);
     };
     box.querySelector(".ctCancel").addEventListener("click", ()=> done(false));
@@ -9353,7 +9357,7 @@ async function renderSongLibList(){
       let finished = false;
       const commit = async ()=>{
         if(finished) return; finished = true;
-        const t = inp.value.trim(), n2 = normTitle(t);
+        const t = inp.value.normalize("NFC").trim(), n2 = normTitle(t);
         if(!t || t === e.title || n2.length < 2){ renderSongLibList(); return; }
         if(n2 !== e.n && (await songIndexGet()).some(x=> x.n === n2) && !safeConfirm(`'${t}'이(가) 이미 있어요. 이 악보로 바꿀까요?`)){ renderSongLibList(); return; }
         await songLibSerial(async ()=>{
@@ -13284,7 +13288,7 @@ syncAppHeight();
  * 맥 Dock / 아이패드 홈 화면 앱은 예전 페이지를 캐시에 들고 있을 수 있다.
  * 시작할 때와 앱으로 돌아올 때 서버의 최신 index.html 을 확인해, 버전이 다르면
  * 시작 직후에는 바로 새로고침, 사용 중이면 "새 버전" 안내를 띄운다. */
-const APP_BUILD = "2026.12.29-9";
+const APP_BUILD = "2027.01.02-1";
 const BUILD_RE = new RegExp("APP_BUILD" + " = \"([0-9A-Za-z.\\-]+)\"");
 async function checkForUpdate(fromStartup){
   if(!/^https?:$/.test(location.protocol) || window.claude) return; // Artifact 버전은 제외
